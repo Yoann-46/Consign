@@ -44,7 +44,7 @@ Le point reste **toujours corail**. Ne jamais poser le logo sur un fond corail (
 |---|---|
 | Site, en-tête et pied de page | 1,6 rem (25,6 px) |
 | Signature mail | 28 px |
-| Carte de visite, recto (logo seul) | 30 pt |
+| Carte de visite, recto (logo seul) | 38 pt |
 | Carte de visite, verso (signature) | 13 pt |
 | **Minimum écran** | 16 px |
 | **Minimum impression** | 8 pt |
@@ -209,7 +209,7 @@ Fichiers : `carte-visite/carte.html` (source) → `carte-visite/Carte-visite-Sim
 | Format fini | **85 × 55 mm** |
 | Fond perdu | 3 mm de chaque côté → fichier **91 × 61 mm** |
 | Marge de sécurité | texte à ≥ 4 mm de la coupe (7 mm du bord du fichier) |
-| Recto | fond crème `#fafaf7` (le même qu'au verso), logo principal (encre + point corail) 30 pt centré, accroche « We store, you explore. » 8 pt `#6b6a64` |
+| Recto | fond crème `#fafaf7` (le même qu'au verso), logo principal (encre + point corail) 38 pt centré, accroche « We store, you explore. » 10 pt `#6b6a64`, espacées de 3,8 mm |
 | Verso | fond crème `#fafaf7` ; nom 13 pt 700 ; fonction 6,5 pt 700 capitales +0,14 em `#cf3b3b` ; filet `#e5e3da` ; coordonnées 7,5 pt `#4a4a47`, site en 700 encre ; logo 13 pt en bas à gauche |
 
 Choix validés avec Simon : pas de fond noir (les deux faces sur crème), et pas de nombre d'emplacements ni d'adresse, qui rendraient la carte obsolète à chaque ouverture.
