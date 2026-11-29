@@ -32,8 +32,8 @@ En HTML/CSS (version de référence, celle de l'en-tête du site) :
 
 | Version | Mot | Point | Fond | Usage |
 |---|---|---|---|---|
-| **Principale** | encre `#1a1a1a` | corail `#f65f5f` | crème `#fafaf7` ou blanc | en-tête du site, verso de carte, signature |
-| **Inversée** | blanc `#ffffff` (ou crème `#fafaf7`) | corail `#f65f5f` | encre `#1a1a1a` | pied de page du site, recto de carte |
+| **Principale** | encre `#1a1a1a` | corail `#f65f5f` | crème `#fafaf7` ou blanc | en-tête du site, carte de visite, signature |
+| **Inversée** | blanc `#ffffff` (ou crème `#fafaf7`) | corail `#f65f5f` | encre `#1a1a1a` | pied de page du site, sections sombres |
 | **Monogramme** | `C` encre (ou crème en mode sombre) | point corail | libre | favicon, icône d'appli, avatar réseaux sociaux |
 
 Le point reste **toujours corail**. Ne jamais poser le logo sur un fond corail (le point disparaît) : sur corail, utiliser le mot seul en blanc, ou changer de fond.
@@ -136,7 +136,7 @@ Le corail `#f65f5f` est **trop clair pour du petit texte** (contraste 3 : 1 sur 
 | Encre pâle `#6b6a64` / crème | 5,2 : 1 | ✅ tout |
 | Corail foncé `#cf3b3b` / crème | 4,6 : 1 | ✅ texte normal |
 | Blanc / corail foncé `#cf3b3b` | 4,8 : 1 | ✅ boutons |
-| Corail `#f65f5f` / encre `#1a1a1a` | 5,6 : 1 | ✅ (pied de page, recto carte) |
+| Corail `#f65f5f` / encre `#1a1a1a` | 5,6 : 1 | ✅ (pied de page) |
 | Encre / jaune `#f8f8b0` | 15,8 : 1 | ✅ |
 | Corail `#f65f5f` / crème | 3,0 : 1 | ⚠️ grand texte et graphisme seulement |
 | Blanc / corail `#f65f5f` | 3,1 : 1 | ⚠️ pas pour un bouton |
@@ -209,8 +209,10 @@ Fichiers : `carte-visite/carte.html` (source) → `carte-visite/Carte-visite-Sim
 | Format fini | **85 × 55 mm** |
 | Fond perdu | 3 mm de chaque côté → fichier **91 × 61 mm** |
 | Marge de sécurité | texte à ≥ 4 mm de la coupe (7 mm du bord du fichier) |
-| Recto | fond encre `#1a1a1a`, logo inversé 30 pt centré, accroche « We store, you explore. » 8 pt `#c9c7bf` |
-| Verso | fond crème `#fafaf7` ; nom 13 pt 700 ; fonction 6,5 pt 700 capitales +0,14 em `#cf3b3b` ; filet `#e5e3da` ; coordonnées 7,5 pt `#4a4a47`, site en 700 encre ; logo 13 pt en bas à gauche ; mention réseau 6,5 pt `#6b6a64` en bas à droite |
+| Recto | fond crème `#fafaf7` (le même qu'au verso), logo principal (encre + point corail) 30 pt centré, accroche « We store, you explore. » 8 pt `#6b6a64` |
+| Verso | fond crème `#fafaf7` ; nom 13 pt 700 ; fonction 6,5 pt 700 capitales +0,14 em `#cf3b3b` ; filet `#e5e3da` ; coordonnées 7,5 pt `#4a4a47`, site en 700 encre ; logo 13 pt en bas à gauche |
+
+Choix validés avec Simon : pas de fond noir (les deux faces sur crème), et pas de nombre d'emplacements ni d'adresse, qui rendraient la carte obsolète à chaque ouverture.
 
 Pour une nouvelle personne : dupliquer `carte.html`, changer nom/fonction/coordonnées, générer le PDF (Chrome → Imprimer → Enregistrer en PDF, marges « Aucune », graphiques d'arrière-plan cochés ; ou Playwright `page.pdf({ preferCSSPageSize: true, printBackground: true })`).
 
