@@ -45,7 +45,13 @@ interface Prospect {
   contact_nom: string;
   contact_tel: string;
   note: string;
+  proprio_ok: string;
+  place: string;
 }
+
+// v3: two qualification attributes ('' = not filled in yet).
+const PROPRIO_OK = ['', 'oui', 'peut_etre', 'non'];
+const PLACE = ['', 'oui', 'a_visiter', 'non'];
 
 let sqlClient: NeonQueryFunction<false, false> | null = null;
 let tableReady = false;
@@ -102,6 +108,8 @@ async function ensureTable(sql: NeonQueryFunction<false, false>) {
   for (let i = 0; i < NB_COULEURS; i++) {
     await sql`INSERT INTO prospection_couleurs (idx, nom) VALUES (${i}, ${NOMS_DEFAUT[i]}) ON CONFLICT (idx) DO NOTHING`;
   }
+  await sql`ALTER TABLE prospects ADD COLUMN IF NOT EXISTS proprio_ok TEXT NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE prospects ADD COLUMN IF NOT EXISTS place TEXT NOT NULL DEFAULT ''`;
   tableReady = true;
 }
 
@@ -137,6 +145,10 @@ function validate(input: Record<string, unknown>): Prospect | string {
   }
   if (!STATUTS.includes(statut)) return 'Statut invalide.';
   if (!Number.isInteger(couleur) || couleur < 0 || couleur >= NB_COULEURS) return 'Couleur invalide.';
+  const proprio_ok = str(input.proprio_ok, 20);
+  const place = str(input.place, 20);
+  if (!PROPRIO_OK.includes(proprio_ok)) return 'Validation du propriétaire invalide.';
+  if (!PLACE.includes(place)) return 'Valeur « place » invalide.';
   return {
     nom,
     adresse,
@@ -147,6 +159,8 @@ function validate(input: Record<string, unknown>): Prospect | string {
     contact_nom: str(input.contact_nom, 200),
     contact_tel: str(input.contact_tel, 50),
     note: str(input.note, 2000),
+    proprio_ok,
+    place,
   };
 }
 
@@ -170,7 +184,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (method === 'GET') {
       const rows = await sql`
-        SELECT id, nom, adresse, lat, lng, statut, couleur, contact_nom, contact_tel, note, created_at, updated_at
+        SELECT id, nom, adresse, lat, lng, statut, couleur, contact_nom, contact_tel, note, proprio_ok, place, created_at, updated_at
         FROM prospects
         ORDER BY updated_at DESC
       `;
@@ -186,8 +200,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return;
       }
       const rows = await sql`
-        INSERT INTO prospects (nom, adresse, lat, lng, statut, couleur, contact_nom, contact_tel, note)
-        VALUES (${p.nom}, ${p.adresse}, ${p.lat}, ${p.lng}, ${p.statut}, ${p.couleur}, ${p.contact_nom}, ${p.contact_tel}, ${p.note})
+        INSERT INTO prospects (nom, adresse, lat, lng, statut, couleur, contact_nom, contact_tel, note, proprio_ok, place)
+        VALUES (${p.nom}, ${p.adresse}, ${p.lat}, ${p.lng}, ${p.statut}, ${p.couleur}, ${p.contact_nom}, ${p.contact_tel}, ${p.note}, ${p.proprio_ok}, ${p.place})
         RETURNING *
       `;
       res.status(201).json({ item: rows[0] });
@@ -253,7 +267,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         UPDATE prospects SET
           nom = ${p.nom}, adresse = ${p.adresse}, lat = ${p.lat}, lng = ${p.lng},
           statut = ${p.statut}, couleur = ${p.couleur}, contact_nom = ${p.contact_nom}, contact_tel = ${p.contact_tel},
-          note = ${p.note}, updated_at = now()
+          note = ${p.note}, proprio_ok = ${p.proprio_ok}, place = ${p.place}, updated_at = now()
         WHERE id = ${id}
         RETURNING *
       `;
