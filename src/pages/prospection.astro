@@ -741,8 +741,14 @@
             renderMarkers();
           }
           const m = markers.get(id);
-          map.flyTo([Number(it.lat), Number(it.lng)], Math.max(map.getZoom(), 16), { duration: 0.6 });
-          if (m) setTimeout(() => m.openPopup(), opts.fromMap ? 0 : 650);
+          // Click on a pin: open its popup where it is, no zoom/move.
+          // Click in the list: fly to the pin so it can be found on the map.
+          if (opts.fromMap) {
+            if (m) m.openPopup();
+          } else {
+            map.flyTo([Number(it.lat), Number(it.lng)], Math.max(map.getZoom(), 16), { duration: 0.6 });
+            if (m) setTimeout(() => m.openPopup(), 650);
+          }
           const row = listEl.querySelector(`[data-id="${id}"]`);
           if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         }
