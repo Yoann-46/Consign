@@ -67,6 +67,12 @@
       }
       .chip[data-active="false"] { opacity: .35; }
       .chip.all { padding-left: 9px; font-weight: 600; }
+      /* Filtre par gérant : tags sous un séparateur */
+      .legend.owners { border-top: 1px solid var(--rule); padding-top: 10px; }
+      .legend.owners:empty { display: none; }
+      .chip.tag { border-radius: 6px; padding: 2px 8px; }
+      .chip.tag svg { width: 11px; height: 11px; flex: none; color: var(--ink-soft); }
+      .chip.tag.none { font-style: italic; color: var(--ink-soft); }
       .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; display: inline-block; }
       .search-row { display: flex; gap: 8px; }
       .search-row input {
@@ -222,6 +228,7 @@
             </button>
           </div>
           <div class="legend" id="legend"></div>
+          <div class="legend owners" id="legend-owners" aria-label="Filtrer par gérant"></div>
           <div class="search-row">
             <input id="search" type="search" placeholder="Rechercher un commerce, une adresse…" autocomplete="off" />
             <button class="btn-add" id="btn-add" title="Ajouter un emplacement" aria-label="Ajouter un emplacement">+</button>
@@ -304,6 +311,10 @@
         let editingId = null;
         const markers = new Map();
         const visible = PALETTE.map(() => true);
+        // Filtre gérant : null = tous affichés, sinon ensemble des clés affichées.
+        let ownersOn = null;
+        const ownerKey = (it) => norm((it.contact_nom || '').trim());
+        const ownerOk = (it) => !ownersOn || ownersOn.has(ownerKey(it));
         const checked = new Set();
 
         const coul = (it) => {
@@ -471,7 +482,7 @@
           for (const m of markers.values()) m.remove();
           markers.clear();
           for (const it of items) {
-            if (!visible[coul(it)]) continue;
+            if (!visible[coul(it)] || !ownerOk(it)) continue;
             const m = L.marker([Number(it.lat), Number(it.lng)], {
               icon: pinIcon(coul(it), it.id === selectedId),
               title: it.nom,
@@ -487,7 +498,7 @@
         function filtered() {
           const q = norm(searchEl.value.trim());
           return items.filter((it) => {
-            if (!visible[coul(it)]) return false;
+            if (!visible[coul(it)] || !ownerOk(it)) return false;
             if (!q) return true;
             return norm(`${it.nom} ${it.adresse} ${it.contact_nom} ${it.note} ${noms[coul(it)]}`).includes(q);
           });
@@ -517,6 +528,56 @@
             }, el('span', { class: 'dot', style: `background:${c}` }), noms[i], ' · ', el('b', {}, n)));
           });
           legend.replaceChildren(...chips);
+          renderOwners();
+        }
+
+        // Tags de filtre par gérant (même logique que les couleurs).
+        function renderOwners() {
+          const box = $('legend-owners');
+          const groups = new Map();
+          for (const it of items) {
+            const k = ownerKey(it);
+            const g = groups.get(k) || { label: (it.contact_nom || '').trim(), n: 0 };
+            g.n++;
+            groups.set(k, g);
+          }
+          const named = [...groups.entries()].filter(([k]) => k);
+          if (!named.length) { box.replaceChildren(); return; }
+          if (ownersOn) for (const k of [...ownersOn]) if (!groups.has(k)) ownersOn.delete(k);
+          if (ownersOn && !ownersOn.size) ownersOn = null;
+          named.sort((a, b) => b[1].n - a[1].n || a[1].label.localeCompare(b[1].label, 'fr'));
+          const order = groups.has('') ? [...named, ['', { label: 'Sans gérant', n: groups.get('').n }]] : named;
+          const icon = () => {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '2.4');
+            svg.setAttribute('stroke-linecap', 'round');
+            svg.setAttribute('aria-hidden', 'true');
+            svg.innerHTML = '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>';
+            return svg;
+          };
+          const chips = [el('button', {
+            class: 'chip all', type: 'button', 'data-active': String(!ownersOn), title: 'Afficher tous les gérants',
+            onclick: () => { ownersOn = null; renderAll(); },
+          }, 'Tous les gérants')];
+          for (const [k, g] of order) {
+            const on = !ownersOn || ownersOn.has(k);
+            chips.push(el('button', {
+              class: 'chip tag' + (k ? '' : ' none'), type: 'button', 'data-active': String(on),
+              title: 'Clic : afficher / masquer ce gérant',
+              onclick: () => {
+                // Si tout est affiché, le premier clic isole le gérant.
+                if (!ownersOn) ownersOn = new Set([k]);
+                else if (ownersOn.has(k)) ownersOn.delete(k);
+                else ownersOn.add(k);
+                if (!ownersOn.size || ownersOn.size === groups.size) ownersOn = null;
+                renderAll();
+              },
+            }, k ? icon() : null, g.label, ' · ', el('b', {}, g.n)));
+          }
+          box.replaceChildren(...chips);
         }
 
         function renderSelection() {
