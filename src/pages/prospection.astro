@@ -80,7 +80,15 @@
       .av { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; border-radius: 999px; padding: 1px 7px; border: 1px solid; white-space: nowrap; }
       .av.empty { color: var(--ink-faint); border-color: var(--rule); border-style: dashed; }
       .item-attrs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
-      .fiche .attrs { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; margin: 2px 0 8px; font-size: .8rem; color: var(--ink-soft); }
+      .fiche .attrs { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; margin: 2px 0 8px; font-size: .8rem; color: var(--ink-soft); }
+      .qs { display: flex; gap: 4px; flex-wrap: wrap; }
+      .qs button {
+        font: inherit; font-size: .75rem; padding: 3px 8px; border-radius: 999px; cursor: pointer;
+        border: 1px solid var(--rule); background: #fff; color: var(--ink);
+      }
+      .qs button:hover { border-color: var(--c); color: var(--c); }
+      .qs button.on { background: var(--c); border-color: var(--c); color: #fff; font-weight: 600; }
+      .qs button:disabled { opacity: .5; cursor: wait; }
       .seg { display: flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
       .seg label { flex: 1; display: block; position: relative; margin: 0; }
       .seg input { position: absolute; opacity: 0; pointer-events: none; }
@@ -508,7 +516,15 @@
             el('h3', {}, it.nom),
             el('p', { class: 'addr' }, it.adresse),
             el('span', { class: 'badge' }, el('span', { class: 'dot', style: `background:${PALETTE[coul(it)]}` }), noms[coul(it)]),
-            el('div', { class: 'attrs' }, ...ATTRS.flatMap((a) => [a.long, el('span', {}, attrBadge(a, attrVal(it, a)))])),
+            el('div', { class: 'attrs' }, ...ATTRS.flatMap((a) => [a.long, el('div', { class: 'qs', role: 'group', 'aria-label': a.long },
+              ...a.opts.map(([v, label, c]) => {
+                const on = attrVal(it, a) === v;
+                return el('button', {
+                  type: 'button', class: on ? 'on' : null, style: `--c:${c}`, 'aria-pressed': String(on),
+                  title: on ? 'Re-cliquer pour effacer' : null,
+                  onclick: (e) => quickSet(it, a.key, on ? '' : v, e.currentTarget),
+                }, label);
+              }))])),
             it.contact_nom ? el('div', { class: 'row' }, '👤 ', it.contact_nom) : null,
             it.contact_tel ? el('div', { class: 'row' }, '📞 ', el('a', { href: `tel:${it.contact_tel.replace(/\s+/g, '')}` }, it.contact_tel)) : null,
             it.note ? el('div', { class: 'note' }, it.note) : null,
@@ -758,6 +774,22 @@
             map.closePopup();
             renderAll();
             toast('Emplacement mis à jour');
+          } catch (e) {
+            toast('Erreur : ' + e.message);
+            renderAll();
+          }
+        }
+
+        // Mise à jour rapide depuis la fiche du pin : la fiche reste ouverte.
+        async function quickSet(it, key, v, btn) {
+          btn.closest('.qs').querySelectorAll('button').forEach((b) => (b.disabled = true));
+          try {
+            const { item } = await api('PUT', { [key]: v }, it.id);
+            upsertLocal(item);
+            renderAll();
+            const m = markers.get(it.id);
+            if (m) m.openPopup();
+            else toast('Enregistré (masqué par les filtres actifs)');
           } catch (e) {
             toast('Erreur : ' + e.message);
             renderAll();
