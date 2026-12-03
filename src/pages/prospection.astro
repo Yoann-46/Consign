@@ -59,6 +59,13 @@
       .btn-gear svg { width: 18px; height: 18px; }
       .btn-gear:hover { background: var(--bg); }
       .side-head h1 span { color: var(--coral); }
+      .leaflet-top.leaflet-left { display: flex; align-items: flex-start; }
+      .pin-count {
+        display: flex; align-items: baseline; gap: 6px; padding: 7px 12px; border-radius: 8px;
+        background: var(--ink); color: #fff; font-size: .82rem; line-height: 1;
+        box-shadow: 0 2px 8px rgba(0,0,0,.18); pointer-events: auto; white-space: nowrap;
+      }
+      .pin-count strong { color: var(--coral); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
       .legend { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
       .chip {
         display: inline-flex; align-items: center; gap: 5px;
@@ -489,6 +496,23 @@
         // ---------- Carte ----------
         const map = L.map('map', { zoomControl: true }).setView(PARIS, 13);
         map.setMaxZoom(18);
+
+        // Compteur de pins affichés (toutes les combinaisons de filtres), à droite du zoom.
+        const pinCount = L.control({ position: 'topleft' });
+        pinCount.onAdd = () => {
+          const d = L.DomUtil.create('div', 'leaflet-control pin-count');
+          d.setAttribute('role', 'status');
+          d.setAttribute('aria-live', 'polite');
+          L.DomEvent.disableClickPropagation(d);
+          return d;
+        };
+        pinCount.addTo(map);
+        function updatePinCount() {
+          const n = markers.size;
+          const node = pinCount.getContainer();
+          node.innerHTML = `<strong>${n}</strong><span>${n > 1 ? 'pins affichés' : 'pin affiché'}</span>`;
+          node.title = `${n} sur ${items.length} emplacement${items.length > 1 ? 's' : ''}`;
+        }
         const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
         L.tileLayer(ESRI + 'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
           maxZoom: 18,
@@ -550,6 +574,7 @@
             m.on('click', () => select(it.id, { fromMap: true }));
             markers.set(it.id, m);
           }
+          updatePinCount();
         }
 
         // ---------- Liste ----------
