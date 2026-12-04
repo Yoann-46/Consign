@@ -1,0 +1,1088 @@
+---
+// Page cachée (aucun lien sur le site) pour le suivi de la prospection commerciale.
+// Accès libre (pas d'authentification, choix assumé). Données : /api/prospection (Neon).
+// Carte : Leaflet + fond Esri Light Gray Canvas (sans clé). Pins : 10 couleurs nommables. Recherche : Photon + api-adresse.data.gouv.fr.
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Prospection SBD — Consign</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <style is:global>
+      :root {
+        --ink: #1a1a1a;
+        --ink-soft: #4a4a47;
+        --ink-faint: #87867f;
+        --bg: #fafaf7;
+        --rule: #e5e3da;
+        --coral: #f65f5f;
+        --coral-dark: #e04444;
+        --ok: #3fa65a;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        font-family: "Open Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      .app {
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        height: 100vh;
+        height: 100dvh;
+      }
+      .side {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-right: 1px solid var(--rule);
+        background: #fff;
+      }
+      .side-head { padding: 16px 16px 12px; border-bottom: 1px solid var(--rule); }
+      .head-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+      .side-head h1 { margin: 0; font-size: 1.15rem; }
+      .btn-gear {
+        width: 34px; height: 34px; border: 1px solid var(--rule); border-radius: 10px; background: #fff;
+        cursor: pointer; color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; padding: 0;
+      }
+      .btn-gear svg { width: 18px; height: 18px; }
+      .btn-gear:hover { background: var(--bg); }
+      .side-head h1 span { color: var(--coral); }
+      .leaflet-top.leaflet-left { display: flex; align-items: flex-start; }
+      .pin-count {
+        display: flex; align-items: baseline; gap: 6px; padding: 7px 12px; border-radius: 8px;
+        background: var(--ink); color: #fff; font-size: .82rem; line-height: 1;
+        box-shadow: 0 2px 8px rgba(0,0,0,.18); pointer-events: auto; white-space: nowrap;
+      }
+      .pin-count strong { color: var(--coral); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .legend { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+      .chip {
+        display: inline-flex; align-items: center; gap: 5px;
+        border: 1px solid var(--rule); border-radius: 999px; padding: 2px 9px 2px 6px;
+        font-size: .78rem; cursor: pointer; background: #fff; font-family: inherit; color: var(--ink);
+      }
+      .chip[data-active="false"] { opacity: .35; }
+      .chip.all { padding-left: 9px; font-weight: 600; }
+      /* Filtre par gérant : tags sous un séparateur */
+      .legend.owners { border-top: 1px solid var(--rule); padding-top: 10px; }
+      .legend.owners:empty { display: none; }
+      .chip.tag { border-radius: 6px; padding: 2px 8px; }
+      .chip.tag svg { width: 11px; height: 11px; flex: none; color: var(--ink-soft); }
+      .chip.tag.none { font-style: italic; color: var(--ink-soft); }
+      /* Attributs proprio / place */
+      .legend.attrs { border-top: 1px solid var(--rule); padding-top: 10px; flex-direction: column; gap: 6px; }
+      .attr-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+      .attr-row > span { font-size: .75rem; color: var(--ink-soft); font-weight: 600; min-width: 52px; }
+      .av { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; border-radius: 999px; padding: 1px 7px; border: 1px solid; white-space: nowrap; }
+      .av.empty { color: var(--ink-faint); border-color: var(--rule); border-style: dashed; }
+      .item-attrs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+      .fiche .attrs { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; margin: 2px 0 8px; font-size: .8rem; color: var(--ink-soft); }
+      .qs { display: flex; gap: 4px; flex-wrap: wrap; }
+      .qs button {
+        font: inherit; font-size: .75rem; padding: 3px 8px; border-radius: 999px; cursor: pointer;
+        border: 1px solid var(--rule); background: #fff; color: var(--ink);
+      }
+      .qs button:hover { border-color: var(--c); color: var(--c); }
+      .qs button.on { background: var(--c); border-color: var(--c); color: #fff; font-weight: 600; }
+      .qs button:disabled { opacity: .5; cursor: wait; }
+      .seg { display: flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+      .seg label { flex: 1; display: block; position: relative; margin: 0; }
+      .seg input { position: absolute; opacity: 0; pointer-events: none; }
+      .seg span { display: block; text-align: center; padding: 7px 4px; font-size: .85rem; color: var(--ink); cursor: pointer; border-left: 1px solid var(--rule); }
+      .seg label:first-child span { border-left: 0; color: var(--ink-faint); }
+      .seg input:checked + span { background: var(--c, var(--ink)); color: #fff; font-weight: 600; }
+      .seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: -2px; }
+      .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; display: inline-block; }
+      .search-row { display: flex; gap: 8px; }
+      .search-row input {
+        flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--rule);
+        border-radius: 10px; font: inherit; font-size: .95rem;
+      }
+      .btn-add {
+        width: 40px; height: 40px; flex: none; border: 0; border-radius: 10px;
+        background: var(--coral); color: #fff; font-size: 1.5rem; line-height: 1; cursor: pointer;
+      }
+      .btn-add:hover { background: var(--coral-dark); }
+      .sel-bar {
+        display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--rule);
+        font-size: .85rem; color: var(--ink-soft); flex-wrap: wrap;
+      }
+      .sel-bar label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+      .sel-bar .bulk { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+      .sel-bar .bulk[hidden] { display: none; }
+      .sel-bar button {
+        font: inherit; font-size: .8rem; padding: 4px 10px; border-radius: 8px; border: 0;
+        background: var(--ink); color: #fff; cursor: pointer;
+      }
+      /* Sélecteur de couleur (menu maison : les <select> natifs ne colorent pas les options sur Mac) */
+      .cpick {
+        display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: .8rem; color: var(--ink);
+        padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(0,0,0,.2); background: rgba(255,255,255,.85);
+        cursor: pointer; max-width: 170px;
+      }
+      .cpick .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .cpick .caret { color: var(--ink-faint); font-size: .7rem; }
+      .cpick.big { font-size: .95rem; padding: 8px 10px; width: 100%; max-width: none; border-color: var(--rule); background: #fff; }
+      .cpick.big .caret { margin-left: auto; }
+      .cmenu {
+        position: fixed; z-index: 3000; background: #fff; border: 1px solid var(--rule); border-radius: 10px;
+        box-shadow: 0 8px 28px rgba(0,0,0,.18); padding: 4px; min-width: 180px; max-height: 360px; overflow-y: auto;
+      }
+      .cmenu[hidden] { display: none; }
+      .cmenu button {
+        display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; font: inherit;
+        font-size: .88rem; color: var(--ink); padding: 7px 10px; border-radius: 7px; cursor: pointer; text-align: left;
+      }
+      .cmenu button:hover, .cmenu button:focus-visible { background: var(--bg); outline: none; }
+      .cmenu button.on { font-weight: 700; }
+      .cmenu button.on::after { content: "✓"; margin-left: auto; color: var(--ink-soft); }
+      input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--ink); margin: 0; }
+      .list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+      .empty { color: var(--ink-faint); text-align: center; padding: 24px 8px; font-size: .9rem; }
+      .item {
+        border: 1px solid; border-left-width: 5px; border-radius: 10px;
+        padding: 10px 12px; cursor: pointer; transition: transform .1s, box-shadow .1s;
+      }
+      .item:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+      .item.selected { box-shadow: 0 0 0 2px var(--ink); }
+      .item-top { display: flex; gap: 10px; align-items: flex-start; }
+      .item-top input { margin-top: 3px; }
+      .item-body { flex: 1; min-width: 0; }
+      .item-title { font-weight: 700; font-size: .98rem; }
+      .item-addr { font-size: .85rem; color: var(--ink-soft); margin-top: 2px; }
+      .item-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+      .item-contact { font-size: .8rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #map { height: 100%; width: 100%; }
+
+      /* Pins */
+      .pin {
+        position: relative; display: block; width: 24px; height: 24px; border-radius: 50% 50% 50% 0;
+        transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45);
+      }
+      .pin::after {
+        content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%;
+        background: #fff; top: 6px; left: 6px;
+      }
+      .pin.selected { width: 32px; height: 32px; }
+      .pin.selected::after { top: 10px; left: 10px; }
+
+      /* Fiche (popup) */
+      .fiche { min-width: 230px; font-family: inherit; }
+      .fiche h3 { margin: 0 0 4px; font-size: 1rem; }
+      .fiche .addr { color: var(--ink-soft); margin: 0 0 8px; }
+      .fiche .badge {
+        display: inline-flex; align-items: center; gap: 5px; font-size: .75rem; border: 1px solid var(--rule);
+        border-radius: 999px; padding: 1px 8px 1px 5px; margin-bottom: 8px;
+      }
+      .fiche .row { margin: 3px 0; }
+      .fiche .note { white-space: pre-wrap; background: var(--bg); border-radius: 6px; padding: 6px 8px; margin-top: 6px; }
+      .fiche .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+      .fiche .actions a, .fiche .actions button {
+        font: inherit; font-size: .8rem; padding: 5px 9px; border-radius: 8px; cursor: pointer;
+        border: 1px solid var(--rule); background: #fff; color: var(--ink); text-decoration: none;
+      }
+      .fiche .actions .google { background: var(--ink); color: #fff; border-color: var(--ink); }
+      .fiche .actions .danger { color: var(--coral-dark); }
+
+      /* Formulaire */
+      dialog {
+        border: 0; border-radius: 14px; padding: 0; width: min(460px, calc(100vw - 32px));
+        box-shadow: 0 20px 60px rgba(0,0,0,.25);
+      }
+      dialog::backdrop { background: rgba(0,0,0,.35); }
+      dialog form { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+      dialog h2 { margin: 0; font-size: 1.1rem; }
+      dialog label { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; color: var(--ink-soft); }
+      dialog input, dialog select, dialog textarea {
+        font: inherit; font-size: .95rem; color: var(--ink); padding: 8px 10px;
+        border: 1px solid var(--rule); border-radius: 8px; width: 100%;
+      }
+      dialog textarea { min-height: 70px; resize: vertical; }
+      .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .ac { position: relative; }
+      .ac-list {
+        position: absolute; left: 0; right: 0; top: 100%; z-index: 10; background: #fff;
+        border: 1px solid var(--rule); border-radius: 8px; margin-top: 2px; max-height: 220px; overflow-y: auto;
+        box-shadow: 0 6px 20px rgba(0,0,0,.12);
+      }
+      .ac-list[hidden] { display: none; }
+      .ac-item { padding: 8px 10px; cursor: pointer; font-size: .88rem; color: var(--ink); }
+      .ac-item small { display: block; color: var(--ink-faint); }
+      .ac-item:hover, .ac-item.active { background: var(--bg); }
+      .hint { font-size: .75rem; color: var(--ink-faint); }
+      .hint.ok { color: var(--ok); }
+      .noms { display: flex; flex-direction: column; gap: 8px; }
+      .nom-row { display: flex; align-items: center; gap: 10px; }
+      .nom-row .dot { width: 18px; height: 18px; }
+      .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+      .form-actions button {
+        font: inherit; padding: 8px 16px; border-radius: 10px; cursor: pointer; border: 1px solid var(--rule); background: #fff;
+      }
+      .form-actions .primary { background: var(--coral); border-color: var(--coral); color: #fff; font-weight: 600; }
+      .form-error { color: var(--coral-dark); font-size: .85rem; min-height: 1em; }
+
+      .toast {
+        position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 2000;
+        background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: .9rem;
+        opacity: 0; pointer-events: none; transition: opacity .2s;
+      }
+      .toast.show { opacity: 1; }
+
+      @media (max-width: 800px) {
+        .app { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr; height: auto; min-height: 100dvh; }
+        .map-wrap { order: -1; height: 45vh; }
+        .side { border-right: 0; border-top: 1px solid var(--rule); }
+        .list { overflow: visible; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="side">
+        <div class="side-head">
+          <div class="head-row">
+            <h1>Prospection <span>SBD</span></h1>
+            <button class="btn-gear" id="btn-gear" title="Nommer les couleurs" aria-label="Nommer les couleurs">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="legend" id="legend"></div>
+          <div class="legend owners" id="legend-owners" aria-label="Filtrer par gérant"></div>
+          <div class="legend attrs" id="legend-attrs" aria-label="Filtrer par validation et place"></div>
+          <div class="search-row">
+            <input id="search" type="search" placeholder="Rechercher un commerce, une adresse…" autocomplete="off" />
+            <button class="btn-add" id="btn-add" title="Ajouter un emplacement" aria-label="Ajouter un emplacement">+</button>
+          </div>
+        </div>
+        <div class="sel-bar">
+          <label><input type="checkbox" id="sel-all" /> Tout sélectionner</label>
+          <div class="bulk" id="bulk" hidden>
+            <span id="bulk-count"></span>
+            <span id="bulk-couleur"></span>
+            <button type="button" id="bulk-apply">Appliquer</button>
+          </div>
+        </div>
+        <div class="list" id="list"><div class="empty">Chargement…</div></div>
+      </aside>
+      <main class="map-wrap"><div id="map"></div></main>
+    </div>
+
+    <dialog id="dlg">
+      <form id="form" method="dialog" novalidate>
+        <h2 id="dlg-title">Nouvel emplacement</h2>
+        <label class="ac">
+          Nom du commerce *
+          <input name="nom" id="f-nom" required autocomplete="off" placeholder="Tape le nom du commerce…" />
+          <div class="ac-list" id="ac-nom" hidden></div>
+        </label>
+        <label class="ac">
+          Adresse *
+          <input name="adresse" id="f-adresse" required autocomplete="off" placeholder="Numéro, rue, code postal…" />
+          <div class="ac-list" id="ac-adresse" hidden></div>
+          <span class="hint" id="f-geo">Choisis une adresse dans la liste pour placer le pin.</span>
+        </label>
+        <label>
+          Couleur du pin
+          <span id="f-couleur"></span>
+        </label>
+        <div class="two">
+          <label>Nom du gérant <input name="contact_nom" id="f-contact-nom" autocomplete="off" /></label>
+          <label>Téléphone <input name="contact_tel" id="f-contact-tel" type="tel" autocomplete="off" /></label>
+        </div>
+        <div class="field">
+          <span class="hint" style="font-size:.82rem;color:var(--ink-soft)">Le propriétaire a validé ?</span>
+          <div class="seg" id="f-proprio"></div>
+        </div>
+        <div class="field">
+          <span class="hint" style="font-size:.82rem;color:var(--ink-soft)">Il y a la place ?</span>
+          <div class="seg" id="f-place"></div>
+        </div>
+        <label>Note <textarea name="note" id="f-note" placeholder="Infos utiles, prochaine étape…"></textarea></label>
+        <div class="form-error" id="f-error"></div>
+        <div class="form-actions">
+          <button type="button" id="f-cancel">Annuler</button>
+          <button type="submit" class="primary" id="f-submit">Enregistrer</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="dlg-noms">
+      <form id="form-noms" method="dialog" novalidate>
+        <h2>Nom des couleurs</h2>
+        <div class="noms" id="noms"></div>
+        <div class="form-error" id="n-error"></div>
+        <div class="form-actions">
+          <button type="button" id="n-cancel">Annuler</button>
+          <button type="submit" class="primary" id="n-submit">Enregistrer</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast"></div>
+
+    <script
+      is:inline
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script is:inline>
+      (function () {
+        const API = '/api/prospection';
+        const PARIS = [48.8566, 2.3522];
+        // 10 couleurs bien distinctes sur fond gris clair (index stocké en base).
+        const PALETTE = ['#e53935', '#f57c00', '#d4a106', '#43a047', '#00acc1', '#1e88e5', '#283593', '#8e24aa', '#e040fb', '#795548'];
+        let noms = ['Rouge', 'En cours', 'Jaune', 'Validé', 'Turquoise', 'Installé', 'Bleu marine', 'Violet', 'Fuchsia', 'Marron'];
+
+        let items = [];
+        // Page SBD : copie de /prospection limitée aux emplacements dont le gérant est SBD.
+        const isSbd = (it) => /\bsbd\b/i.test(it.contact_nom || '');
+        let selectedId = null;
+        let editingId = null;
+        const markers = new Map();
+        const visible = PALETTE.map(() => true);
+        // Filtre gérant : null = tous affichés, sinon ensemble des clés affichées.
+        let ownersOn = null;
+        // Attributs de qualification ('' = non renseigné).
+        const ATTRS = [
+          { key: 'proprio_ok', label: 'Proprio', long: 'Validation proprio', opts: [
+            ['oui', 'Oui', '#2e7d32'], ['peut_etre', 'Peut-être', '#b26a00'], ['non', 'Non', '#c62828']] },
+          { key: 'place', label: 'Place', long: 'Place', opts: [
+            ['oui', 'Oui', '#2e7d32'], ['a_visiter', 'À visiter', '#1565c0'], ['non', 'Non', '#c62828']] },
+        ];
+        const attrOn = { proprio_ok: null, place: null };
+        const attrVal = (it, a) => (a.opts.some(([v]) => v === it[a.key]) ? it[a.key] : '');
+        const attrOk = (it) => ATTRS.every((a) => !attrOn[a.key] || attrOn[a.key].has(attrVal(it, a)));
+        const attrLabel = (a, v) => (a.opts.find(([x]) => x === v) || [, 'Non renseigné'])[1];
+        const attrColor = (a, v) => (a.opts.find(([x]) => x === v) || [, , ''])[2];
+        function attrBadge(a, v, prefix) {
+          const c = attrColor(a, v);
+          return el('span', { class: 'av' + (c ? '' : ' empty'), style: c ? `color:${c};border-color:${c}55;background:${c}12` : null },
+            prefix ? `${a.label} : ` : '', attrLabel(a, v));
+        }
+        const ownerKey = (it) => norm((it.contact_nom || '').trim());
+        const ownerOk = (it) => !ownersOn || ownersOn.has(ownerKey(it));
+        const checked = new Set();
+
+        const coul = (it) => {
+          const c = Number(it.couleur);
+          return Number.isInteger(c) && c >= 0 && c < PALETTE.length ? c : 1;
+        };
+
+        const $ = (id) => document.getElementById(id);
+        const listEl = $('list');
+        const searchEl = $('search');
+
+        // ---------- Utils ----------
+        function el(tag, attrs, ...children) {
+          const node = document.createElement(tag);
+          for (const [k, v] of Object.entries(attrs || {})) {
+            if (v == null || v === false) continue;
+            if (k === 'class') node.className = v;
+            else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+            else node.setAttribute(k, v);
+          }
+          for (const c of children.flat()) {
+            if (c == null || c === false) continue;
+            node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+          }
+          return node;
+        }
+
+        let toastTimer;
+        function toast(msg) {
+          const t = $('toast');
+          t.textContent = msg;
+          t.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        async function api(method, body, id, qs) {
+          const url = id ? `${API}?id=${encodeURIComponent(id)}` : qs ? `${API}?${qs}` : API;
+          const res = await fetch(url, {
+            method,
+            headers: body ? { 'Content-Type': 'application/json' } : undefined,
+            body: body ? JSON.stringify(body) : undefined,
+            credentials: 'same-origin',
+          });
+          let data = {};
+          try { data = await res.json(); } catch (_) {}
+          if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
+          return data;
+        }
+
+        function norm(s) {
+          return (s || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+        }
+
+        function googleUrl(it) {
+          return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${it.nom}, ${it.adresse}`);
+        }
+
+        // ---------- Sélecteur de couleur ----------
+        const cmenu = el('div', { class: 'cmenu', role: 'listbox', hidden: true });
+        document.body.append(cmenu);
+        let cmenuOwner = null;
+        function closeMenu() {
+          cmenu.hidden = true;
+          cmenuOwner = null;
+        }
+        document.addEventListener('mousedown', (e) => {
+          if (!cmenu.hidden && !cmenu.contains(e.target) && e.target.closest('.cpick') !== cmenuOwner) closeMenu();
+        });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !cmenu.hidden) { closeMenu(); e.preventDefault(); } });
+        window.addEventListener('resize', closeMenu);
+        document.addEventListener('scroll', (e) => { if (!cmenu.contains(e.target)) closeMenu(); }, true);
+
+        // Renvoie un bouton avec .value (index de couleur) et .refresh().
+        function colorPicker(value, onChange, opts = {}) {
+          const btn = el('button', { type: 'button', class: 'cpick' + (opts.big ? ' big' : ''), title: 'Changer la couleur', 'aria-haspopup': 'listbox' });
+          btn.value = value;
+          btn.refresh = () => {
+            btn.replaceChildren(
+              el('span', { class: 'dot', style: `background:${PALETTE[btn.value]}` }),
+              el('span', { class: 'lbl' }, noms[btn.value]),
+              el('span', { class: 'caret' }, '▾'));
+          };
+          btn.refresh();
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (cmenuOwner === btn) { closeMenu(); return; }
+            cmenu.replaceChildren(...PALETTE.map((c, i) => el('button', {
+              type: 'button', role: 'option', class: i === btn.value ? 'on' : '',
+              onclick: (ev) => {
+                ev.stopPropagation();
+                closeMenu();
+                if (i === btn.value) return;
+                btn.value = i;
+                btn.refresh();
+                if (onChange) onChange(i);
+              },
+            }, el('span', { class: 'dot', style: `background:${c}` }), noms[i])));
+            // Dans une fenêtre modale, le menu doit être dedans pour passer au-dessus.
+            (btn.closest('dialog') || document.body).append(cmenu);
+            cmenu.hidden = false;
+            cmenuOwner = btn;
+            const r = btn.getBoundingClientRect();
+            const h = cmenu.offsetHeight;
+            const top = r.bottom + 4 + h > window.innerHeight ? Math.max(8, r.top - 4 - h) : r.bottom + 4;
+            cmenu.style.top = top + 'px';
+            cmenu.style.left = Math.min(r.left, window.innerWidth - cmenu.offsetWidth - 8) + 'px';
+            const on = cmenu.querySelector('.on');
+            if (on) on.focus();
+          });
+          return btn;
+        }
+
+        function couleurSelect(it, onChange) {
+          return colorPicker(coul(it), onChange);
+        }
+
+        const bulkPick = colorPicker(0);
+        $('bulk-couleur').replaceWith(bulkPick);
+        const formPick = colorPicker(1, null, { big: true });
+        $('f-couleur').replaceWith(formPick);
+
+        // ---------- Carte ----------
+        const map = L.map('map', { zoomControl: true }).setView(PARIS, 13);
+        map.setMaxZoom(18);
+
+        // Compteur de pins affichés (toutes les combinaisons de filtres), à droite du zoom.
+        const pinCount = L.control({ position: 'topleft' });
+        pinCount.onAdd = () => {
+          const d = L.DomUtil.create('div', 'leaflet-control pin-count');
+          d.setAttribute('role', 'status');
+          d.setAttribute('aria-live', 'polite');
+          L.DomEvent.disableClickPropagation(d);
+          return d;
+        };
+        pinCount.addTo(map);
+        function updatePinCount() {
+          const n = markers.size;
+          const node = pinCount.getContainer();
+          node.innerHTML = `<strong>${n}</strong><span>${n > 1 ? 'pins affichés' : 'pin affiché'}</span>`;
+          node.title = `${n} sur ${items.length} emplacement${items.length > 1 ? 's' : ''}`;
+        }
+        const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+        L.tileLayer(ESRI + 'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18,
+          maxNativeZoom: 16,
+          attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
+        }).addTo(map);
+        L.tileLayer(ESRI + 'World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18,
+          maxNativeZoom: 16,
+        }).addTo(map);
+
+        function pinIcon(c, selected) {
+          const size = selected ? 32 : 24;
+          return L.divIcon({
+            className: '',
+            html: `<span class="pin${selected ? ' selected' : ''}" style="background:${PALETTE[c]}"></span>`,
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size * 1.2],
+            popupAnchor: [0, -size * 1.1],
+          });
+        }
+
+        function fiche(it) {
+          return el('div', { class: 'fiche' },
+            el('h3', {}, it.nom),
+            el('p', { class: 'addr' }, it.adresse),
+            el('span', { class: 'badge' }, el('span', { class: 'dot', style: `background:${PALETTE[coul(it)]}` }), noms[coul(it)]),
+            el('div', { class: 'attrs' }, ...ATTRS.flatMap((a) => [a.long, el('div', { class: 'qs', role: 'group', 'aria-label': a.long },
+              ...a.opts.map(([v, label, c]) => {
+                const on = attrVal(it, a) === v;
+                return el('button', {
+                  type: 'button', class: on ? 'on' : null, style: `--c:${c}`, 'aria-pressed': String(on),
+                  title: on ? 'Re-cliquer pour effacer' : null,
+                  onclick: (e) => quickSet(it, a.key, on ? '' : v, e.currentTarget),
+                }, label);
+              }))])),
+            it.contact_nom ? el('div', { class: 'row' }, '👤 ', it.contact_nom) : null,
+            it.contact_tel ? el('div', { class: 'row' }, '📞 ', el('a', { href: `tel:${it.contact_tel.replace(/\s+/g, '')}` }, it.contact_tel)) : null,
+            it.note ? el('div', { class: 'note' }, it.note) : null,
+            el('div', { class: 'actions' },
+              el('a', { class: 'google', href: googleUrl(it), target: '_blank', rel: 'noopener' }, 'Fiche Google ↗'),
+              el('button', { type: 'button', onclick: () => openForm(it) }, 'Modifier'),
+              el('button', { type: 'button', class: 'danger', onclick: () => removeItem(it) }, 'Supprimer'),
+            ),
+          );
+        }
+
+        function renderMarkers() {
+          for (const m of markers.values()) m.remove();
+          markers.clear();
+          for (const it of items) {
+            if (!visible[coul(it)] || !ownerOk(it) || !attrOk(it)) continue;
+            const m = L.marker([Number(it.lat), Number(it.lng)], {
+              icon: pinIcon(coul(it), it.id === selectedId),
+              title: it.nom,
+              zIndexOffset: it.id === selectedId ? 1000 : 0,
+            }).addTo(map);
+            m.bindPopup(() => fiche(it), { maxWidth: 300 });
+            m.on('click', () => select(it.id, { fromMap: true }));
+            markers.set(it.id, m);
+          }
+          updatePinCount();
+        }
+
+        // ---------- Liste ----------
+        function filtered() {
+          const q = norm(searchEl.value.trim());
+          return items.filter((it) => {
+            if (!visible[coul(it)] || !ownerOk(it) || !attrOk(it)) return false;
+            if (!q) return true;
+            return norm(`${it.nom} ${it.adresse} ${it.contact_nom} ${it.note} ${noms[coul(it)]} ${ATTRS.map((a) => a.label + ' ' + attrLabel(a, attrVal(it, a))).join(' ')}`).includes(q);
+          });
+        }
+
+        // Pastilles de filtre : une par couleur utilisée (ou masquée), + « Toutes ».
+        function renderLegend() {
+          const legend = $('legend');
+          const allOn = visible.every(Boolean);
+          const chips = [el('button', {
+            class: 'chip all', type: 'button', 'data-active': String(allOn), title: 'Afficher toutes les couleurs',
+            onclick: () => { visible.fill(true); renderAll(); },
+          }, 'Toutes · ', el('b', {}, items.length))];
+          PALETTE.forEach((c, i) => {
+            const n = items.filter((it) => coul(it) === i).length;
+            if (!n && visible[i]) return;
+            chips.push(el('button', {
+              class: 'chip', type: 'button', 'data-active': String(visible[i]),
+              title: 'Clic : afficher / masquer cette couleur',
+              onclick: () => {
+                // Si tout est affiché, le premier clic isole la couleur.
+                if (visible.every(Boolean)) { visible.fill(false); visible[i] = true; }
+                else visible[i] = !visible[i];
+                if (!visible.some(Boolean)) visible.fill(true);
+                renderAll();
+              },
+            }, el('span', { class: 'dot', style: `background:${c}` }), noms[i], ' · ', el('b', {}, n)));
+          });
+          legend.replaceChildren(...chips);
+          renderOwners();
+        }
+
+        // Tags de filtre par gérant (même logique que les couleurs).
+        function renderOwners() {
+          const box = $('legend-owners');
+          const groups = new Map();
+          for (const it of items) {
+            const k = ownerKey(it);
+            const g = groups.get(k) || { label: (it.contact_nom || '').trim(), n: 0 };
+            g.n++;
+            groups.set(k, g);
+          }
+          const named = [...groups.entries()].filter(([k]) => k);
+          if (!named.length) { box.replaceChildren(); return; }
+          if (ownersOn) for (const k of [...ownersOn]) if (!groups.has(k)) ownersOn.delete(k);
+          if (ownersOn && !ownersOn.size) ownersOn = null;
+          named.sort((a, b) => b[1].n - a[1].n || a[1].label.localeCompare(b[1].label, 'fr'));
+          const order = groups.has('') ? [...named, ['', { label: 'Sans gérant', n: groups.get('').n }]] : named;
+          const icon = () => {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '2.4');
+            svg.setAttribute('stroke-linecap', 'round');
+            svg.setAttribute('aria-hidden', 'true');
+            svg.innerHTML = '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>';
+            return svg;
+          };
+          const chips = [el('button', {
+            class: 'chip all', type: 'button', 'data-active': String(!ownersOn), title: 'Afficher tous les gérants',
+            onclick: () => { ownersOn = null; renderAll(); },
+          }, 'Tous les gérants')];
+          for (const [k, g] of order) {
+            const on = !ownersOn || ownersOn.has(k);
+            chips.push(el('button', {
+              class: 'chip tag' + (k ? '' : ' none'), type: 'button', 'data-active': String(on),
+              title: 'Clic : afficher / masquer ce gérant',
+              onclick: () => {
+                // Si tout est affiché, le premier clic isole le gérant.
+                if (!ownersOn) ownersOn = new Set([k]);
+                else if (ownersOn.has(k)) ownersOn.delete(k);
+                else ownersOn.add(k);
+                if (!ownersOn.size || ownersOn.size === groups.size) ownersOn = null;
+                renderAll();
+              },
+            }, k ? icon() : null, g.label, ' · ', el('b', {}, g.n)));
+          }
+          box.replaceChildren(...chips);
+          renderAttrs();
+        }
+
+        // Filtres par attribut : une ligne par attribut, même logique que les couleurs.
+        function renderAttrs() {
+          const box = $('legend-attrs');
+          box.replaceChildren(...ATTRS.map((a) => {
+            const on = attrOn[a.key];
+            const values = [...a.opts.map(([v]) => v), ''];
+            const chips = [el('button', {
+              class: 'chip all', type: 'button', 'data-active': String(!on), title: 'Tout afficher',
+              onclick: () => { attrOn[a.key] = null; renderAll(); },
+            }, 'Tous')];
+            for (const v of values) {
+              const n = items.filter((it) => attrVal(it, a) === v).length;
+              if (!n && !(on && on.has(v))) continue;
+              const c = attrColor(a, v);
+              chips.push(el('button', {
+                class: 'chip' + (c ? '' : ' tag none'), type: 'button', 'data-active': String(!on || on.has(v)),
+                title: 'Clic : afficher / masquer',
+                onclick: () => {
+                  let set = attrOn[a.key];
+                  if (!set) set = new Set([v]);
+                  else if (set.has(v)) set.delete(v);
+                  else set.add(v);
+                  attrOn[a.key] = !set.size || set.size === values.length ? null : set;
+                  renderAll();
+                },
+              }, c ? el('span', { class: 'dot', style: `background:${c}` }) : null, attrLabel(a, v), ' · ', el('b', {}, n)));
+            }
+            return el('div', { class: 'attr-row' }, el('span', {}, a.label), ...chips);
+          }));
+        }
+
+        function renderSelection() {
+          const rows = filtered();
+          const n = checked.size;
+          $('bulk').hidden = n === 0;
+          $('bulk-count').textContent = n === 1 ? '1 sélectionné' : `${n} sélectionnés`;
+          const all = $('sel-all');
+          const nVis = rows.filter((r) => checked.has(r.id)).length;
+          all.checked = rows.length > 0 && nVis === rows.length;
+          all.indeterminate = nVis > 0 && nVis < rows.length;
+        }
+
+        function renderList() {
+          const rows = filtered();
+          listEl.replaceChildren();
+          if (!rows.length) {
+            listEl.append(el('div', { class: 'empty' },
+              items.length ? 'Aucun emplacement ne correspond.' : 'Aucun emplacement pour l’instant. Clique sur « + » pour en ajouter un.'));
+            return;
+          }
+          for (const it of rows) {
+            const contact = [it.contact_nom, it.contact_tel].filter(Boolean).join(' · ');
+            const c = PALETTE[coul(it)];
+            const box = el('input', { type: 'checkbox', 'aria-label': 'Sélectionner ' + it.nom });
+            box.checked = checked.has(it.id);
+            box.addEventListener('click', (e) => e.stopPropagation());
+            box.addEventListener('change', () => {
+              if (box.checked) checked.add(it.id); else checked.delete(it.id);
+              renderSelection();
+            });
+            listEl.append(el('div', {
+                class: `item${it.id === selectedId ? ' selected' : ''}`,
+                style: `background:${c}1a;border-color:${c}66;border-left-color:${c}`,
+                'data-id': it.id,
+                onclick: () => select(it.id),
+              },
+              el('div', { class: 'item-top' },
+                box,
+                el('div', { class: 'item-body' },
+                  el('div', { class: 'item-title' }, it.nom),
+                  el('div', { class: 'item-addr' }, it.adresse),
+                  ATTRS.some((a) => attrVal(it, a))
+                    ? el('div', { class: 'item-attrs' }, ...ATTRS.filter((a) => attrVal(it, a)).map((a) => attrBadge(a, attrVal(it, a), true)))
+                    : null,
+                  el('div', { class: 'item-foot' },
+                    couleurSelect(it, (v) => updateItem(it, { couleur: v })),
+                    contact ? el('span', { class: 'item-contact' }, contact) : null,
+                  ),
+                ),
+              ),
+            ));
+          }
+        }
+
+        function renderAll() {
+          renderLegend();
+          renderList();
+          renderMarkers();
+          renderSelection();
+          bulkPick.refresh();
+        }
+
+        function select(id, opts = {}) {
+          const it = items.find((i) => i.id === id);
+          if (!it) return;
+          const prev = selectedId;
+          selectedId = id;
+          if (prev !== id) {
+            renderList();
+            renderMarkers();
+          }
+          const m = markers.get(id);
+          // Click on a pin: open its popup where it is, no zoom/move.
+          // Click in the list: fly to the pin so it can be found on the map.
+          if (opts.fromMap) {
+            if (m) m.openPopup();
+          } else {
+            map.flyTo([Number(it.lat), Number(it.lng)], Math.max(map.getZoom(), 16), { duration: 0.6 });
+            if (m) setTimeout(() => m.openPopup(), 650);
+          }
+          const row = listEl.querySelector(`[data-id="${id}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+
+        // ---------- Données ----------
+        async function load() {
+          try {
+            const data = await api('GET');
+            items = (data.items || []).filter(isSbd);
+            if (Array.isArray(data.couleurs)) for (const c of data.couleurs) noms[c.idx] = c.nom;
+            renderAll();
+            const pts = items.map((i) => [Number(i.lat), Number(i.lng)]);
+            if (pts.length > 1) map.fitBounds(pts, { padding: [40, 40], maxZoom: 16 });
+            else if (pts.length === 1) map.setView(pts[0], 16);
+          } catch (e) {
+            listEl.replaceChildren(el('div', { class: 'empty' }, 'Impossible de charger les emplacements : ' + e.message));
+          }
+        }
+
+        function upsertLocal(item) {
+          const i = items.findIndex((x) => x.id === item.id);
+          if (!isSbd(item)) { if (i >= 0) items.splice(i, 1); return; }
+          if (i >= 0) items[i] = item; else items.unshift(item);
+        }
+
+        async function updateItem(it, patch) {
+          try {
+            const { item } = await api('PUT', patch, it.id);
+            upsertLocal(item);
+            map.closePopup();
+            renderAll();
+            toast('Emplacement mis à jour');
+          } catch (e) {
+            toast('Erreur : ' + e.message);
+            renderAll();
+          }
+        }
+
+        // Mise à jour rapide depuis la fiche du pin : la fiche reste ouverte.
+        async function quickSet(it, key, v, btn) {
+          btn.closest('.qs').querySelectorAll('button').forEach((b) => (b.disabled = true));
+          try {
+            const { item } = await api('PUT', { [key]: v }, it.id);
+            upsertLocal(item);
+            renderAll();
+            const m = markers.get(it.id);
+            if (m) m.openPopup();
+            else toast('Enregistré (masqué par les filtres actifs)');
+          } catch (e) {
+            toast('Erreur : ' + e.message);
+            renderAll();
+          }
+        }
+
+        async function removeItem(it) {
+          if (!confirm(`Supprimer « ${it.nom} » ?`)) return;
+          try {
+            await api('DELETE', null, it.id);
+            items = items.filter((x) => x.id !== it.id);
+            checked.delete(it.id);
+            if (selectedId === it.id) selectedId = null;
+            map.closePopup();
+            renderAll();
+            toast('Emplacement supprimé');
+          } catch (e) {
+            toast('Erreur : ' + e.message);
+          }
+        }
+
+        // ---------- Formulaire ----------
+        const dlg = $('dlg');
+        const form = $('form');
+        const fNom = $('f-nom');
+        const fAdr = $('f-adresse');
+        const fGeo = $('f-geo');
+        let coords = null; // { lat, lng, adresse } issue de l'autocomplétion
+
+        function setCoords(c) {
+          coords = c;
+          fGeo.textContent = c ? '✓ Position trouvée' : 'Choisis une adresse dans la liste pour placer le pin.';
+          fGeo.classList.toggle('ok', !!c);
+        }
+
+        // Choix segmentés (formulaire) pour les attributs.
+        const segId = (a) => (a.key === 'proprio_ok' ? 'f-proprio' : 'f-place');
+        for (const a of ATTRS) {
+          const box = $(segId(a));
+          for (const [v, label, c] of [['', '–'], ...a.opts]) {
+            box.append(el('label', { style: c ? `--c:${c}` : null, title: v ? label : 'Non renseigné' },
+              el('input', { type: 'radio', name: a.key, value: v }),
+              el('span', {}, label)));
+          }
+        }
+        function setSeg(a, v) {
+          for (const r of $(segId(a)).querySelectorAll('input')) r.checked = r.value === v;
+        }
+        function getSeg(a) {
+          const r = $(segId(a)).querySelector('input:checked');
+          return r ? r.value : '';
+        }
+
+        function openForm(it) {
+          editingId = it ? it.id : null;
+          $('dlg-title').textContent = it ? 'Modifier l’emplacement' : 'Nouvel emplacement';
+          form.reset();
+          $('f-error').textContent = '';
+          fNom.value = it ? it.nom : '';
+          fAdr.value = it ? it.adresse : '';
+          formPick.value = it ? coul(it) : 1;
+          formPick.refresh();
+          $('f-contact-nom').value = it ? it.contact_nom : 'SBD';
+          $('f-contact-tel').value = it ? it.contact_tel : '';
+          $('f-note').value = it ? it.note : '';
+          for (const a of ATTRS) setSeg(a, it ? attrVal(it, a) : '');
+          setCoords(it ? { lat: Number(it.lat), lng: Number(it.lng), adresse: it.adresse } : null);
+          map.closePopup();
+          dlg.showModal();
+          fNom.focus();
+        }
+
+        $('btn-add').addEventListener('click', () => openForm(null));
+        $('f-cancel').addEventListener('click', () => dlg.close());
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const errEl = $('f-error');
+          const payload = {
+            nom: fNom.value.trim(),
+            adresse: fAdr.value.trim(),
+            couleur: formPick.value,
+            contact_nom: $('f-contact-nom').value.trim(),
+            contact_tel: $('f-contact-tel').value.trim(),
+            note: $('f-note').value.trim(),
+            proprio_ok: getSeg(ATTRS[0]),
+            place: getSeg(ATTRS[1]),
+          };
+          if (!payload.nom) { errEl.textContent = 'Le nom du commerce est obligatoire.'; return; }
+          if (!payload.adresse) { errEl.textContent = 'L’adresse est obligatoire.'; return; }
+          if (!coords) {
+            // Dernière chance : géocoder l'adresse tapée.
+            const r = await searchAdresse(payload.adresse);
+            if (r[0]) setCoords({ lat: r[0].lat, lng: r[0].lng, adresse: r[0].label });
+          }
+          if (!coords) { errEl.textContent = 'Adresse introuvable : choisis-la dans la liste proposée.'; return; }
+          payload.lat = coords.lat;
+          payload.lng = coords.lng;
+          const btn = $('f-submit');
+          btn.disabled = true;
+          try {
+            const { item } = editingId ? await api('PUT', payload, editingId) : await api('POST', payload);
+            upsertLocal(item);
+            dlg.close();
+            renderAll();
+            select(item.id);
+            toast(editingId ? 'Emplacement mis à jour' : 'Emplacement ajouté');
+          } catch (err) {
+            errEl.textContent = err.message;
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        // ---------- Autocomplétion ----------
+        async function searchAdresse(q) {
+          if (q.length < 3) return [];
+          try {
+            const res = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&limit=6&lat=${PARIS[0]}&lon=${PARIS[1]}`);
+            const data = await res.json();
+            return (data.features || []).map((f) => ({
+              title: f.properties.label,
+              sub: f.properties.context || '',
+              label: f.properties.label,
+              lat: f.geometry.coordinates[1],
+              lng: f.geometry.coordinates[0],
+            }));
+          } catch (_) { return []; }
+        }
+
+        async function searchCommerce(q) {
+          if (q.length < 3) return [];
+          try {
+            const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${PARIS[0]}&lon=${PARIS[1]}&limit=8&lang=fr`);
+            const data = await res.json();
+            return (data.features || [])
+              .filter((f) => f.properties && f.properties.name)
+              .map((f) => {
+                const p = f.properties;
+                const rue = [p.housenumber, p.street].filter(Boolean).join(' ');
+                const ville = [p.postcode, p.city].filter(Boolean).join(' ');
+                const label = [rue, ville].filter(Boolean).join(' ');
+                return {
+                  title: p.name,
+                  sub: label || p.city || '',
+                  name: p.name,
+                  label,
+                  lat: f.geometry.coordinates[1],
+                  lng: f.geometry.coordinates[0],
+                };
+              });
+          } catch (_) { return []; }
+        }
+
+        function autocomplete(input, listBox, search, onPick) {
+          let timer, results = [], active = -1, seq = 0;
+          const close = () => { listBox.hidden = true; active = -1; };
+          const render = () => {
+            listBox.replaceChildren(...results.map((r, i) =>
+              el('div', {
+                class: `ac-item${i === active ? ' active' : ''}`,
+                onmousedown: (e) => { e.preventDefault(); onPick(r); close(); },
+              }, r.title, r.sub ? el('small', {}, r.sub) : null)));
+            listBox.hidden = results.length === 0;
+          };
+          input.addEventListener('input', () => {
+            clearTimeout(timer);
+            const q = input.value.trim();
+            if (q.length < 3) { results = []; close(); return; }
+            timer = setTimeout(async () => {
+              const my = ++seq;
+              const r = await search(q);
+              if (my !== seq) return;
+              results = r; active = -1; render();
+            }, 250);
+          });
+          input.addEventListener('keydown', (e) => {
+            if (listBox.hidden) return;
+            if (e.key === 'ArrowDown') { active = Math.min(active + 1, results.length - 1); render(); e.preventDefault(); }
+            else if (e.key === 'ArrowUp') { active = Math.max(active - 1, 0); render(); e.preventDefault(); }
+            else if (e.key === 'Enter' && active >= 0) { onPick(results[active]); close(); e.preventDefault(); }
+            else if (e.key === 'Escape') { close(); e.stopPropagation(); e.preventDefault(); }
+          });
+          input.addEventListener('blur', () => setTimeout(close, 150));
+        }
+
+        // Nom du commerce → suggestions de commerces (remplit aussi l'adresse si connue)
+        autocomplete(fNom, $('ac-nom'), searchCommerce, (r) => {
+          fNom.value = r.name;
+          if (r.label) {
+            fAdr.value = r.label;
+            setCoords({ lat: r.lat, lng: r.lng, adresse: r.label });
+          }
+        });
+        // Adresse → base adresse nationale
+        autocomplete(fAdr, $('ac-adresse'), searchAdresse, (r) => {
+          fAdr.value = r.label;
+          setCoords({ lat: r.lat, lng: r.lng, adresse: r.label });
+        });
+        // Adresse modifiée à la main → position à refaire
+        fAdr.addEventListener('input', () => {
+          if (coords && fAdr.value.trim() !== coords.adresse) setCoords(null);
+        });
+
+        // ---------- Recherche + filtres ----------
+        searchEl.addEventListener('input', () => { renderList(); renderSelection(); });
+
+        // ---------- Sélection multiple ----------
+        $('sel-all').addEventListener('change', (e) => {
+          const rows = filtered();
+          if (e.target.checked) rows.forEach((r) => checked.add(r.id));
+          else rows.forEach((r) => checked.delete(r.id));
+          renderList();
+          renderSelection();
+        });
+
+        $('bulk-apply').addEventListener('click', async () => {
+          const couleur = bulkPick.value;
+          const ids = [...checked];
+          if (!ids.length) return;
+          try {
+            const data = await api('PUT', { ids, couleur }, null, 'bulk=1');
+            for (const item of data.items || []) upsertLocal(item);
+            checked.clear();
+            map.closePopup();
+            renderAll();
+            toast(`${ids.length} emplacement${ids.length > 1 ? 's' : ''} → ${noms[couleur]}`);
+          } catch (e) {
+            toast('Erreur : ' + e.message);
+          }
+        });
+
+        // ---------- Noms des couleurs (roue crantée) ----------
+        const dlgNoms = $('dlg-noms');
+        $('btn-gear').addEventListener('click', () => {
+          $('n-error').textContent = '';
+          $('noms').replaceChildren(...PALETTE.map((c, i) =>
+            el('label', { class: 'nom-row' },
+              el('span', { class: 'dot', style: `background:${c}` }),
+              el('input', { value: noms[i], maxlength: 60, 'data-idx': i, 'aria-label': `Nom de la couleur ${i + 1}` }))));
+          dlgNoms.showModal();
+        });
+        $('n-cancel').addEventListener('click', () => dlgNoms.close());
+        $('form-noms').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const vals = [...$('noms').querySelectorAll('input')].map((i) => i.value.trim());
+          try {
+            const data = await api('PUT', { noms: vals }, null, 'couleurs=1');
+            for (const c of data.couleurs || []) noms[c.idx] = c.nom;
+            dlgNoms.close();
+            renderAll();
+            toast('Noms des couleurs enregistrés');
+          } catch (err) {
+            $('n-error').textContent = err.message;
+          }
+        });
+
+        load();
+      })();
+    </script>
+  </body>
+</html>
