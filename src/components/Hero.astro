@@ -78,6 +78,7 @@ const t = useTranslations(lang);
   .hero-inner {
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2.75rem;
   }
   .hero-main {
@@ -89,7 +90,9 @@ const t = useTranslations(lang);
   .hero-card {
     display: flex;
     justify-content: center;
+    min-width: 0;
   }
+  .hero-card > :global(*) { min-width: 0; max-width: 560px; }
 
   /* Desktop: the locker card fills the right half of the hero */
   @media (min-width: 1100px) {

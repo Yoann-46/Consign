@@ -94,7 +94,7 @@ export const LOCATIONS: Location[] = [
     slug: 'gare-de-l-est',
     status: 'soon',
     area: { en: 'Gare de l’Est', fr: 'Gare de l’Est' },
-    // Address to confirm with Yoann: prospection says n°4, OpenStreetMap n°2 (Laverie SBS).
+    host: 'Label A', // name given by Yoann ("je crois"), to confirm
     street: '4 rue du Château-Landon',
     postcode: '75010',
     arrondissement: { en: '10th', fr: '10e' },
@@ -117,6 +117,46 @@ export const LOCATIONS: Location[] = [
         a: {
           en: 'About 6 minutes on foot from Gare de l’Est and 9 minutes from Gare du Nord (Eurostar, Thalys, RER B to the airport).',
           fr: 'Environ 6 minutes à pied de la gare de l’Est et 9 minutes de la gare du Nord (Eurostar, RER B pour l’aéroport).',
+        },
+      },
+      {
+        q: { en: 'When does it open?', fr: 'Quand ouvre-t-il ?' },
+        a: {
+          en: 'This locker is coming soon. Meanwhile, our Sentier locker at 67 rue de Cléry is open every day, 7am–10pm.',
+          fr: 'Ce casier ouvre bientôt. En attendant, notre casier du Sentier, au 67 rue de Cléry, est ouvert tous les jours de 7h à 22h.',
+        },
+      },
+    ],
+  },
+  {
+    slug: 'montmartre',
+    status: 'soon',
+    area: { en: 'Montmartre', fr: 'Montmartre' },
+    // Laundromat run by Malek.
+    street: '80 rue Marguerite-de-Rochechouart',
+    postcode: '75009',
+    arrondissement: { en: '9th', fr: '9e' },
+    lat: 48.882268,
+    lng: 2.346786,
+    metro: { name: 'Anvers', lines: '2', minutes: 3 },
+    // Hours to confirm.
+    hours: { label: { en: '7am–10pm, every day', fr: '7h–22h, tous les jours' }, schema: 'Mo-Su 07:00-22:00' },
+    landmarks: [
+      { name: { en: 'Halle Saint-Pierre', fr: 'Halle Saint-Pierre' }, minutes: 5 },
+      { name: { en: 'Sacré-Cœur', fr: 'Sacré-Cœur' }, minutes: 10 },
+      { name: { en: 'Place du Tertre', fr: 'Place du Tertre' }, minutes: 11 },
+      { name: { en: 'Gare du Nord', fr: 'Gare du Nord' }, minutes: 10 },
+    ],
+    intro: {
+      en: 'A locker at the foot of Montmartre, 3 minutes from Anvers metro. Leave your suitcase and climb to the Sacré-Cœur and the Place du Tertre without dragging it up the steps.',
+      fr: 'Un casier au pied de Montmartre, à 3 minutes du métro Anvers. Laissez votre valise et montez au Sacré-Cœur et à la place du Tertre sans la traîner dans les escaliers.',
+    },
+    faq: [
+      {
+        q: { en: 'How far is it from the Sacré-Cœur?', fr: 'À quelle distance du Sacré-Cœur ?' },
+        a: {
+          en: 'About 10 minutes on foot, up the steps from Square Louise-Michel. Anvers (line 2) and Barbès-Rochechouart (lines 2 and 4) are both nearby.',
+          fr: 'Environ 10 minutes à pied, par les escaliers du square Louise-Michel. Les métros Anvers (ligne 2) et Barbès-Rochechouart (lignes 2 et 4) sont tout proches.',
         },
       },
       {
