@@ -1,24 +1,31 @@
 ---
-import { useTranslations } from '../i18n/ui';
-import { DIRECTIONS_URL, ADDRESS_SHORT } from '../lib/site';
+import { localizedPath } from '../i18n/ui';
+
+interface Props {
+  link?: { href: string; label: string; external?: boolean };
+}
 
 const lang = Astro.currentLocale ?? 'en';
-const t = useTranslations(lang);
+const fr = lang === 'fr';
+// Default: back to the map of every locker on the home page.
+const link = Astro.props.link ?? {
+  href: `${localizedPath(lang, '/')}#lockers`,
+  label: fr ? 'Trouver un casier' : 'Find a locker',
+};
 ---
 
 <div class="mobile-cta">
   <a
-    href={DIRECTIONS_URL}
+    href={link.href}
     class="mobile-cta-btn"
-    target="_blank"
-    rel="noopener noreferrer"
-    onclick="if(window.gtag){window.gtag('event','get_directions_click',{event_category:'engagement',event_label:'sticky_bar'});}"
+    {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+    onclick="if(window.gtag){window.gtag('event','mobile_cta_click',{event_category:'engagement',event_label:this.textContent.trim()});}"
   >
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M20 10c0 7-8 13-8 13s-8-6-8-13a8 8 0 0 1 16 0z" />
       <circle cx="12" cy="10" r="3" />
     </svg>
-    <span>{t('cta.directions')} <span class="mobile-cta-sep" aria-hidden="true">·</span> {ADDRESS_SHORT}</span>
+    <span>{link.label}</span>
   </a>
 </div>
 

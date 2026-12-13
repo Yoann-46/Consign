@@ -1,0 +1,233 @@
+---
+/**
+ * One page per location: /luggage-storage/<slug> (EN), /fr/consigne-bagages/<slug> (FR).
+ * Written as a real landing page for "luggage storage + area" searches:
+ * clear facts (address, metro, hours, prices, walking times), live
+ * availability, a local FAQ, and matching structured data.
+ */
+import Layout from '../layouts/Layout.astro';
+import LockerCard from './LockerCard.astro';
+import HowItWorks from './HowItWorks.astro';
+import Reviews from './Reviews.astro';
+import { localizedPath } from '../i18n/ui';
+import { PRICES, PHONE_DISPLAY, EMAIL } from '../lib/site';
+import { LOCATIONS, SITE, locationPath, directionsUrl, fullAddress, type Location } from '../data/locations';
+
+interface Props { location: Location }
+const { location: loc } = Astro.props;
+
+const lang = Astro.currentLocale ?? 'en';
+const fr = lang === 'fr';
+const L = fr ? 'fr' : 'en';
+const soon = loc.status === 'soon';
+const area = loc.area[L];
+
+const h1Lead = fr ? 'Consigne à bagages' : 'Luggage storage';
+const title = fr
+  ? `Consigne à bagages ${area} · ${loc.street}, Paris ${loc.arrondissement.fr}${soon ? ' (bientôt)' : ''} | Consign`
+  : `Luggage storage ${area} · ${loc.street}, Paris ${loc.arrondissement.en}${soon ? ' (coming soon)' : ''} | Consign`;
+const description = fr
+  ? `${soon ? 'Bientôt : c' : 'C'}onsigne à bagages ${area}, ${fullAddress(loc)}, métro ${loc.metro.name}. ${loc.hours.label.fr}. Casier Moyen dès ${PRICES.m.half} €, paiement par carte, sans réservation.`
+  : `${soon ? 'Coming soon: l' : 'L'}uggage storage near ${area}, ${fullAddress(loc)}, ${loc.metro.name} metro. ${loc.hours.label.en}. Medium locker from €${PRICES.m.half}, pay by card, no booking.`;
+
+const others = LOCATIONS.filter((l) => l.slug !== loc.slug);
+const pageUrl = new URL(locationPath(L, loc.slug), SITE).toString();
+const home = localizedPath(lang, '/');
+
+const crumbs = [
+  { name: 'Consign', url: new URL(home, SITE).toString() },
+  { name: fr ? 'Casiers' : 'Lockers', url: new URL(localizedPath(lang, '/lockers'), SITE).toString() },
+  { name: area, url: pageUrl },
+];
+
+const faq = loc.faq.map((f) => ({ q: f.q[L], a: f.a[L] }));
+
+const jsonLd: object[] = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.url })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+// A LocalBusiness only once the locker is actually in service.
+if (!soon) {
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    '@id': `${SITE}/#location-${loc.slug}`,
+    name: `Consign ${area}`,
+    description,
+    url: pageUrl,
+    image: new URL('/icon-512.png', SITE).toString(),
+    telephone: '+33614010448',
+    email: EMAIL,
+    priceRange: `${PRICES.m.half}–${PRICES.l.day} €`,
+    currenciesAccepted: 'EUR',
+    paymentAccepted: 'Credit card',
+    openingHours: loc.hours.schema,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: loc.street,
+      postalCode: loc.postcode,
+      addressLocality: 'Paris',
+      addressCountry: 'FR',
+    },
+    geo: { '@type': 'GeoCoordinates', latitude: loc.lat, longitude: loc.lng },
+    hasMap: directionsUrl(loc),
+    ...(loc.google ? { sameAs: [loc.google.placeUrl] } : {}),
+    parentOrganization: { '@type': 'Organization', name: 'Consign', url: SITE },
+  });
+}
+
+const t = {
+  crumbsHome: 'Consign',
+  crumbsList: fr ? 'Casiers' : 'Lockers',
+  soonBadge: fr ? 'Ouverture prochaine' : 'Opening soon',
+  walk: fr ? 'À pied depuis le casier' : 'On foot from the locker',
+  min: 'min',
+  faq: fr ? `Questions sur le casier ${area}` : `Questions about the ${area} locker`,
+  others: fr ? 'Nos autres casiers' : 'Our other lockers',
+  soon: fr ? 'Bientôt' : 'Soon',
+  allFaq: fr ? 'Toutes les questions' : 'All questions',
+  help: fr ? `Une question ? ${PHONE_DISPLAY} ou WhatsApp.` : `A question? ${PHONE_DISPLAY} or WhatsApp.`,
+};
+---
+
+<Layout
+  title={title}
+  description={description}
+  alternates={{ en: locationPath('en', loc.slug), fr: locationPath('fr', loc.slug) }}
+  jsonLd={jsonLd}
+  mobileCtaLink={soon
+    ? undefined
+    : { href: directionsUrl(loc), label: `${fr ? 'Itinéraire' : 'Directions'} · ${area}`, external: true }}
+>
+  <section class="lp">
+    <div class="container-x lp-grid">
+      <div class="lp-main">
+        <nav class="lp-crumbs" aria-label={fr ? 'Fil d’Ariane' : 'Breadcrumb'}>
+          <a href={home}>{t.crumbsHome}</a>
+          <span aria-hidden="true">›</span>
+          <a href={localizedPath(lang, '/lockers')}>{t.crumbsList}</a>
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">{area}</span>
+        </nav>
+
+        {soon && <p class="lp-badge">{t.soonBadge}</p>}
+
+        <h1 class="heading-display lp-title">
+          {h1Lead} <span class="pill-coral">{area}</span>
+        </h1>
+        <p class="lp-intro">{loc.intro[L]}</p>
+
+        <div class="lp-walk">
+          <h2 class="lp-h2">{t.walk}</h2>
+          <ul class="lp-walk-list">
+            <li><span>{fr ? `Métro ${loc.metro.name} (ligne ${loc.metro.lines})` : `${loc.metro.name} metro (line ${loc.metro.lines})`}</span><b>{loc.metro.minutes} {t.min}</b></li>
+            {loc.landmarks.map((m) => (
+              <li><span>{m.name[L]}</span><b>{m.minutes} {t.min}</b></li>
+            ))}
+          </ul>
+          <p class="lp-note">{fr ? 'Temps de marche estimés.' : 'Estimated walking times.'}</p>
+        </div>
+      </div>
+
+      <div class="lp-card">
+        <LockerCard location={loc} />
+      </div>
+    </div>
+  </section>
+
+  <HowItWorks />
+
+  {!soon && loc.google && <Reviews />}
+
+  <section class="lp-faq">
+    <div class="container-x lp-narrow">
+      <h2 class="heading-display lp-h2 lp-h2-big">{t.faq}</h2>
+      <div class="lp-qa">
+        {faq.map((f) => (
+          <details>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+      <p class="lp-more"><a href={`${home}#faq`}>{t.allFaq}</a> · {t.help}</p>
+    </div>
+  </section>
+
+  {others.length > 0 && (
+    <section class="lp-others">
+      <div class="container-x">
+        <h2 class="heading-display lp-h2 lp-h2-big">{t.others}</h2>
+        <ul class="lp-others-list">
+          {others.map((o) => (
+            <li>
+              <a href={locationPath(L, o.slug)}>
+                <span class="lp-o-area">{o.area[L]}</span>
+                <span class="lp-o-addr">{o.street} · {o.arrondissement[L]}</span>
+                {o.status === 'soon' && <span class="lp-o-soon">{t.soon}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+</Layout>
+
+<style>
+  .lp { padding-block: 2rem 3.5rem; }
+  .lp-grid { display: grid; gap: 2rem; align-items: start; }
+  @media (min-width: 960px) {
+    .lp { padding-block: 3rem 5rem; }
+    .lp-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 3.5rem; }
+    .lp-card { position: sticky; top: 6rem; }
+  }
+  .lp-crumbs { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.88rem; color: var(--color-ink-faint); margin-bottom: 1.25rem; }
+  .lp-crumbs a { color: var(--color-ink-soft); text-underline-offset: 3px; }
+  .lp-badge {
+    display: inline-block; margin: 0 0 0.9rem;
+    padding: 0.3rem 0.8rem; border-radius: 99px;
+    background: var(--color-yellow); font-weight: 700; font-size: 0.9rem;
+  }
+  .lp-title { font-size: clamp(2.4rem, 7vw, 4.25rem); margin: 0 0 1.1rem; }
+  .lp-title .pill-coral { white-space: nowrap; }
+  .lp-intro { font-size: 1.15rem; color: var(--color-ink-soft); max-width: 52ch; margin: 0 0 2rem; }
+  .lp-h2 { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.015em; margin: 0 0 0.75rem; }
+  .lp-h2-big { font-size: clamp(1.7rem, 3.5vw, 2.4rem); margin-bottom: 1.25rem; }
+  .lp-walk-list { list-style: none; margin: 0; padding: 0; max-width: 460px; }
+  .lp-walk-list li {
+    display: flex; justify-content: space-between; gap: 1rem;
+    padding: 0.6rem 0; border-bottom: 1px solid var(--color-rule);
+  }
+  .lp-walk-list b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lp-note { font-size: 0.82rem; color: var(--color-ink-faint); margin: 0.5rem 0 0; }
+
+  .lp-faq { padding-block: 3.5rem; background: var(--color-bg-warm); }
+  .lp-narrow { max-width: 820px; }
+  .lp-qa { display: grid; gap: 0.6rem; }
+  .lp-qa details { background: #fff; border: 1.5px solid var(--color-ink); border-radius: 16px; padding: 0 1.1rem; }
+  .lp-qa summary { cursor: pointer; font-weight: 700; padding: 1rem 0; min-height: 44px; }
+  .lp-qa p { margin: 0 0 1rem; color: var(--color-ink-soft); }
+  .lp-more { margin: 1.25rem 0 0; font-size: 0.95rem; color: var(--color-ink-soft); }
+  .lp-more a { color: var(--color-coral-dark); font-weight: 700; }
+
+  .lp-others { padding-block: 3.5rem 5rem; }
+  .lp-others-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .lp-others-list a {
+    display: grid; gap: 0.15rem; padding: 0.9rem 1rem; height: 100%;
+    border: 1.5px solid var(--color-ink); border-radius: 16px; background: #fff;
+    color: var(--color-ink); text-decoration: none;
+  }
+  .lp-others-list a:hover .lp-o-area { text-decoration: underline; text-underline-offset: 3px; }
+  .lp-o-area { font-weight: 800; font-size: 1.1rem; }
+  .lp-o-addr { font-size: 0.88rem; color: var(--color-ink-soft); }
+  .lp-o-soon { justify-self: start; margin-top: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 99px; background: var(--color-yellow); font-size: 0.8rem; font-weight: 700; }
+</style>

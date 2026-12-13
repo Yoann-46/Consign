@@ -2,6 +2,7 @@
 // Chaque page EN (/x) est associée à sa version FR (/fr/x) via hreflang.
 // Pages exclues : admin, prospection (non publiques). Pages de routes dynamiques ([slug]) : à ajouter à la main.
 import type { APIRoute } from 'astro';
+import { LOCATIONS, locationPath } from '../data/locations';
 
 const SITE = 'https://www.consignlocker.com';
 const EXCLUDE = [/^admin/, /^prospection/, /\[/];
@@ -42,6 +43,14 @@ export const GET: APIRoute = () => {
   for (const p of [...all].sort()) {
     if (enPaths.has(p)) urls.push(entry(url('en', p), p));
     if (frPaths.has(p)) urls.push(entry(url('fr', p), p));
+  }
+  // Location pages: different slug per language, linked to each other.
+  for (const l of LOCATIONS) {
+    const en = SITE + locationPath('en', l.slug);
+    const fr = SITE + locationPath('fr', l.slug);
+    const alts = `<xhtml:link rel="alternate" hreflang="en" href="${en}"/>\n    <xhtml:link rel="alternate" hreflang="fr" href="${fr}"/>\n    <xhtml:link rel="alternate" hreflang="x-default" href="${en}"/>`;
+    urls.push(`  <url>\n    <loc>${en}</loc>\n    ${alts}\n  </url>`);
+    urls.push(`  <url>\n    <loc>${fr}</loc>\n    ${alts}\n  </url>`);
   }
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">

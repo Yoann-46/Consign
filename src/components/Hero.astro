@@ -1,6 +1,6 @@
 ---
 import { useTranslations } from '../i18n/ui';
-import LockerCard from './LockerCard.astro';
+import LocationsMap from './LocationsMap.astro';
 
 const lang = Astro.currentLocale ?? 'en';
 const t = useTranslations(lang);
@@ -34,7 +34,7 @@ const t = useTranslations(lang);
     <p class="hero-subtitle">{t('hero.subtitle')}</p>
 
     <div class="hero-ctas">
-      <a href="#casier" class="btn btn-primary cta-to-card">
+      <a href="#lockers" class="btn btn-primary cta-to-card">
         {t('cta.seeLocker')}
         <svg class="cta-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
       </a>
@@ -61,7 +61,7 @@ const t = useTranslations(lang);
     </div>
 
     <div class="hero-card">
-      <LockerCard />
+      <LocationsMap />
     </div>
   </div>
 </section>

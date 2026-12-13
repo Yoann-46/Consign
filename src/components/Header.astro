@@ -1,5 +1,4 @@
 ---
-import { DIRECTIONS_URL } from '../lib/site';
 import { useTranslations, localizedPath } from '../i18n/ui';
 
 const lang = Astro.currentLocale ?? 'en';
@@ -8,9 +7,16 @@ const t = useTranslations(lang);
 // Build the "other language" link from the current path.
 const currentPath = Astro.url.pathname;
 const isFr = lang === 'fr';
-const otherLangPath = isFr
-  ? currentPath.replace(/^\/fr/, '') || '/'
-  : `/fr${currentPath === '/' ? '' : currentPath}`;
+// Location pages have a different slug per language.
+const locEn = currentPath.match(/^\/luggage-storage\/([^/]+)\/?$/);
+const locFr = currentPath.match(/^\/fr\/consigne-bagages\/([^/]+)\/?$/);
+const otherLangPath = locFr
+  ? `/luggage-storage/${locFr[1]}`
+  : locEn
+    ? `/fr/consigne-bagages/${locEn[1]}`
+    : isFr
+      ? currentPath.replace(/^\/fr/, '') || '/'
+      : `/fr${currentPath === '/' ? '' : currentPath}`;
 const otherLangLabel = isFr ? 'EN' : 'FR';
 
 const home = localizedPath(lang, '/');
@@ -27,7 +33,7 @@ const ha = (hash: string) => (lang === 'fr' ? '/fr' : '') + '/#' + hash;
     <nav class="nav-primary" aria-label={lang === 'fr' ? 'Navigation principale' : 'Primary'}>
       <a href={ha('how')}>{t('nav.how')}</a>
       <a href={localizedPath(lang, '/pricing')}>{t('nav.pricing')}</a>
-      <a href={ha('locations')}>{t('nav.locations')}</a>
+      <a href={ha('lockers')}>{t('nav.locations')}</a>
       <a href={ha('faq')}>{t('nav.faq')}</a>
     </nav>
 
@@ -35,9 +41,8 @@ const ha = (hash: string) => (lang === 'fr' ? '/fr' : '') + '/#' + hash;
       <a href={otherLangPath} class="lang-switch" aria-label={lang === 'fr' ? 'Read in English' : 'Lire en français'} hreflang={lang === 'fr' ? 'en' : 'fr'}>
         {otherLangLabel}
       </a>
-      <a href={DIRECTIONS_URL} target="_blank" rel="noopener noreferrer" class="btn btn-primary header-cta" onclick="if(window.gtag){window.gtag('event','get_directions_click',{event_category:'engagement',event_label:'header'});}">
+      <a href={ha('lockers')} class="btn btn-primary header-cta" onclick="if(window.gtag){window.gtag('event','find_locker_click',{event_category:'engagement',event_label:'header'});}">
         {t('nav.cta')}
-        <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
       </a>
       <button class="burger" id="burger" aria-label={lang === 'fr' ? 'Menu' : 'Menu'} aria-expanded="false">
         <span></span><span></span><span></span>
@@ -50,12 +55,12 @@ const ha = (hash: string) => (lang === 'fr' ? '/fr' : '') + '/#' + hash;
     <nav class="mobile-nav" aria-label="Mobile">
       <a href={ha('how')}>{t('nav.how')}</a>
       <a href={localizedPath(lang, '/pricing')}>{t('nav.pricing')}</a>
-      <a href={ha('locations')}>{t('nav.locations')}</a>
+      <a href={ha('lockers')}>{t('nav.locations')}</a>
       <a href={ha('faq')}>{t('nav.faq')}</a>
       <a href={localizedPath(lang, '/contact')}>{t('nav.contact')}</a>
       <div class="mobile-cta-row">
         <a href={otherLangPath} class="lang-switch">{otherLangLabel}</a>
-        <a href={DIRECTIONS_URL} target="_blank" rel="noopener noreferrer" class="btn btn-primary">{t('nav.cta')}</a>
+        <a href={ha('lockers')} class="btn btn-primary">{t('nav.cta')}</a>
       </div>
     </nav>
   </div>

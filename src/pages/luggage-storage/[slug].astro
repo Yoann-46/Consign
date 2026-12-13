@@ -1,0 +1,11 @@
+---
+import LocationPage from '../../components/LocationPage.astro';
+import { LOCATIONS } from '../../data/locations';
+
+export function getStaticPaths() {
+  return LOCATIONS.map((location) => ({ params: { slug: location.slug }, props: { location } }));
+}
+const { location } = Astro.props;
+---
+
+<LocationPage location={location} />

@@ -1,0 +1,286 @@
+---
+/**
+ * Map + list of every Consign location (home page variant C, /lockers page).
+ * The list is plain HTML and works on its own; the Leaflet map is loaded
+ * only when the block scrolls into view, as an enhancement.
+ */
+import { LOCATIONS, locationPath, directionsUrl } from '../data/locations';
+
+interface Props {
+  /** h1 on the /lockers page, h2 on the home page. */
+  as?: 'h1' | 'h2';
+  compact?: boolean;
+}
+const { as: H = 'h2', compact = false } = Astro.props;
+
+const lang = Astro.currentLocale ?? 'en';
+const fr = lang === 'fr';
+const L = fr ? 'fr' : 'en';
+
+// Open locations first, then coming soon; each group keeps the data order.
+const locs = [...LOCATIONS].sort((a, b) => (a.status === b.status ? 0 : a.status === 'open' ? -1 : 1));
+const nOpen = locs.filter((l) => l.status === 'open').length;
+const nSoon = locs.length - nOpen;
+
+const pins = locs.map((l) => ({
+  slug: l.slug,
+  lat: l.lat,
+  lng: l.lng,
+  open: l.status === 'open',
+  area: l.area[L],
+  street: l.street,
+  href: locationPath(L, l.slug),
+}));
+
+const txt = {
+  title: fr ? 'Nos casiers à Paris' : 'Our lockers in Paris',
+  count: fr
+    ? `${nOpen} ouvert${nOpen > 1 ? 's' : ''}${nSoon ? ` · ${nSoon} bientôt` : ''}`
+    : `${nOpen} open${nSoon ? ` · ${nSoon} coming soon` : ''}`,
+  soon: fr ? 'Bientôt' : 'Soon',
+  loading: fr ? 'Places libres…' : 'Free lockers…',
+  free: fr ? '{n} libres' : '{n} free',
+  free1: fr ? '1 libre' : '1 free',
+  none: fr ? 'Complet' : 'Full',
+  error: fr ? 'Ouvert' : 'Open',
+  directions: fr ? 'Itinéraire' : 'Directions',
+  metro: fr ? 'Métro' : 'Metro',
+  mapLabel: fr ? 'Carte des casiers Consign à Paris' : 'Map of Consign lockers in Paris',
+  see: fr ? 'Voir la page' : 'See page',
+};
+---
+
+<section class="lm" id="lockers" aria-labelledby="lm-title" data-compact={compact ? 'true' : undefined}>
+  <header class="lm-head">
+    <H id="lm-title" class="lm-title">{txt.title}</H>
+    <p class="lm-count">{txt.count}</p>
+  </header>
+
+  <div
+    class="lm-map"
+    id="lm-map"
+    role="region"
+    aria-label={txt.mapLabel}
+    data-pins={JSON.stringify(pins)}
+    data-see={txt.see}
+  >
+    <div class="lm-map-ph" aria-hidden="true">
+      {pins.map((p) => (
+        <span
+          class:list={['lm-ph-dot', { soon: !p.open }]}
+          style={`left:${((p.lng - 2.25) / 0.17) * 100}%;top:${((48.905 - p.lat) / 0.09) * 100}%`}
+        ></span>
+      ))}
+    </div>
+  </div>
+
+  <ol class="lm-list">
+    {locs.map((l) => (
+      <li class="lm-item" data-slug={l.slug} data-status={l.status}>
+        <a class="lm-link" href={locationPath(L, l.slug)}>
+          <span class="lm-area">{l.area[L]}</span>
+          <span class="lm-addr">{l.street} · {l.arrondissement[L]}</span>
+          <span class="lm-metro">{txt.metro} {l.metro.name} · {l.metro.minutes} min</span>
+        </a>
+        <div class="lm-side">
+          {l.status === 'open' ? (
+            <span
+              class="lm-live"
+              data-storage={l.storageId}
+              data-loading={txt.loading}
+              data-free={txt.free}
+              data-free1={txt.free1}
+              data-none={txt.none}
+              data-error={txt.error}
+            >{txt.error}</span>
+          ) : (
+            <span class="lm-soon">{txt.soon}</span>
+          )}
+          {l.status === 'open' && (
+            <a class="lm-dir" href={directionsUrl(l)} target="_blank" rel="noopener noreferrer"
+               onclick="if(window.gtag){window.gtag('event','get_directions_click',{event_category:'engagement',event_label:'locations_list'});}">
+              {txt.directions}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+            </a>
+          )}
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .lm {
+    display: grid;
+    gap: 1rem;
+    scroll-margin-top: 5.5rem;
+    width: 100%;
+  }
+  .lm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .lm-title {
+    margin: 0;
+    font-size: clamp(1.6rem, 3vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+  }
+  h1.lm-title { font-size: clamp(2.2rem, 5vw, 3.5rem); }
+  .lm-count { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--color-ink-soft); }
+
+  .lm-map {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 22px;
+    overflow: hidden;
+    background: #e9e7df;
+    isolation: isolate;
+  }
+  @media (min-width: 700px) { .lm-map { aspect-ratio: 16 / 10; } }
+  .lm-map-ph { position: absolute; inset: 0; }
+  .lm-ph-dot {
+    position: absolute;
+    width: 14px; height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    background: var(--color-coral);
+    border: 2.5px solid #fff;
+  }
+  .lm-ph-dot.soon { background: var(--color-yellow-deep); }
+  .lm-map.is-ready .lm-map-ph { display: none; }
+
+  .lm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  .lm-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+    align-items: center;
+    padding: 0.85rem 1rem;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 16px;
+    background: #fff;
+    transition: box-shadow 160ms ease, transform 160ms ease;
+  }
+  .lm-item[data-status='soon'] { border-color: var(--color-rule); background: var(--color-bg); }
+  .lm-item.is-active { box-shadow: 0 0 0 3px var(--color-yellow-deep); }
+  .lm-link { display: grid; gap: 0.1rem; text-decoration: none; color: var(--color-ink); min-width: 0; }
+  .lm-link:hover .lm-area { text-decoration: underline; text-underline-offset: 3px; }
+  .lm-area { font-weight: 800; font-size: 1.1rem; letter-spacing: -0.015em; }
+  .lm-addr, .lm-metro { font-size: 0.88rem; color: var(--color-ink-soft); }
+  .lm-metro { color: var(--color-ink-faint); }
+  .lm-side { display: grid; justify-items: end; gap: 0.35rem; }
+  .lm-live, .lm-soon {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    font-size: 0.85rem; font-weight: 700; white-space: nowrap;
+  }
+  .lm-live::before {
+    content: ''; width: 8px; height: 8px; border-radius: 50%;
+    background: #22a55a;
+  }
+  .lm-live[data-state='none']::before { background: var(--color-coral-dark); }
+  .lm-live { color: #1b6e43; }
+  .lm-live[data-state='none'] { color: var(--color-coral-dark); }
+  .lm-soon {
+    padding: 0.2rem 0.6rem; border-radius: 99px;
+    background: var(--color-yellow); color: var(--color-ink);
+  }
+  .lm-dir {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    min-height: 32px;
+    font-size: 0.85rem; font-weight: 700; color: var(--color-coral-dark);
+    text-decoration: none;
+  }
+  .lm-dir svg { width: 0.9em; height: 0.9em; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+  .lm-dir:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Leaflet pieces (the library CSS is loaded with the map). */
+  .lm-map :global(.lm-pin) {
+    width: 30px; height: 30px; border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    background: var(--color-coral);
+    border: 3px solid #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  }
+  .lm-map :global(.lm-pin.soon) { background: var(--color-yellow-deep); }
+  .lm-map :global(.lm-pin.on) { background: var(--color-ink); }
+  .lm-map :global(.leaflet-popup-content) { margin: 10px 14px; font: 600 14px/1.35 'Open Sans', sans-serif; }
+  .lm-map :global(.leaflet-popup-content a) { color: var(--color-coral-dark); }
+  .lm-map :global(.leaflet-container) { font-family: 'Open Sans', sans-serif; }
+</style>
+
+<script>
+  // Live free-locker counts, one request per open location.
+  document.querySelectorAll<HTMLElement>('.lm-live[data-storage]').forEach(async (el) => {
+    const id = el.dataset.storage;
+    el.textContent = el.dataset.loading!;
+    try {
+      const res = await fetch(`/api/lockers?storage=${encodeURIComponent(id!)}`);
+      if (!res.ok) throw new Error(String(res.status));
+      const d = (await res.json()) as { available: number };
+      if (typeof d.available !== 'number') throw new Error('bad payload');
+      el.dataset.state = d.available > 0 ? 'free' : 'none';
+      el.textContent = d.available === 0 ? el.dataset.none! : (d.available === 1 ? el.dataset.free1! : el.dataset.free!).replace('{n}', String(d.available));
+    } catch {
+      el.textContent = el.dataset.error!;
+    }
+  });
+
+  // Leaflet map, loaded when the block comes into view.
+  const box = document.getElementById('lm-map');
+  type Pin = { slug: string; lat: number; lng: number; open: boolean; area: string; street: string; href: string };
+  function loadCss(href: string) {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = href;
+    document.head.appendChild(l);
+  }
+  function loadScript(src: string): Promise<void> {
+    return new Promise((ok, ko) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = () => ok(); s.onerror = () => ko();
+      document.head.appendChild(s);
+    });
+  }
+  async function initMap() {
+    if (!box) return;
+    loadCss('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
+    await loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js');
+    const L = (window as any).L;
+    if (!L) return;
+    const pins = JSON.parse(box.dataset.pins || '[]') as Pin[];
+    const map = L.map(box, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+    const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/';
+    L.tileLayer(ESRI + 'World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 16, attribution: 'Tiles &copy; Esri' }).addTo(map);
+    L.tileLayer(ESRI + 'World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 16 }).addTo(map);
+    const markers: Record<string, any> = {};
+    const items = document.querySelectorAll<HTMLElement>('.lm-item');
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+    for (const p of pins) {
+      const icon = L.divIcon({ className: '', html: `<div class="lm-pin${p.open ? '' : ' soon'}"></div>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28] });
+      const m = L.marker([p.lat, p.lng], { icon, title: p.area, keyboard: true }).addTo(map);
+      m.bindPopup(`<strong>${esc(p.area)}</strong><br>${esc(p.street)}<br><a href="${p.href}">${esc(box.dataset.see || '')} →</a>`);
+      m.on('click', () => {
+        items.forEach((it) => it.classList.toggle('is-active', it.dataset.slug === p.slug));
+      });
+      markers[p.slug] = m;
+    }
+    const bounds = L.latLngBounds(pins.map((p) => [p.lat, p.lng]));
+    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+    box.classList.add('is-ready');
+    // Hover / focus a list item: open its pin.
+    items.forEach((it) => {
+      const show = () => markers[it.dataset.slug!]?.openPopup();
+      it.addEventListener('mouseenter', show);
+      it.addEventListener('focusin', show);
+    });
+  }
+  if (box) {
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { io.disconnect(); initMap().catch(() => {}); }
+      }, { rootMargin: '200px' });
+      io.observe(box);
+    } else {
+      initMap().catch(() => {});
+    }
+  }
+</script>

@@ -1,11 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import LockersGrid from '../components/LockersGrid.astro';
+import LocationsMap from '../components/LocationsMap.astro';
 ---
 
-<Layout
-  title="Locker availability — Consign"
-  description="Check real-time availability of Consign luggage lockers in Paris before you visit. 10 smart lockers open 7am–10pm every day."
->
-  <LockersGrid />
+<Layout title="Luggage lockers in Paris: map and availability | Consign" description="Every Consign locker in Paris on one map, with live free lockers. Inside laundromats open 7am–10pm, near stations and sights.">
+  <div class="container-x lockers-page">
+    <LocationsMap as="h1" />
+  </div>
 </Layout>
+
+<style>
+  .lockers-page { padding-block: 2.5rem 5rem; max-width: 960px; }
+</style>

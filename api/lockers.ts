@@ -10,6 +10,7 @@
 
 interface VercelRequest {
   method?: string;
+  query?: Record<string, string | string[] | undefined>;
 }
 
 interface VercelResponse {
@@ -34,6 +35,9 @@ const PLATFORM_TOKEN_URL = 'https://platform.bobnet.tech/oauth/token';
 const BNCD_API_BASE = 'https://bncd.bobnet.tech';
 const STORAGE_ID = process.env.BOBNET_STORAGE_ID ?? '370';
 const SCOPE = 'bncd:storage:read';
+// Consign storages only (keep in sync with storageId in src/data/locations.ts).
+// Extra ids can be allowed without a deploy via BOBNET_STORAGE_IDS="370,371".
+const ALLOWED_STORAGES = ['370', ...(process.env.BOBNET_STORAGE_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean)];
 
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
@@ -72,15 +76,32 @@ async function getAccessToken(): Promise<string> {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Cache-Control', 'no-store');
+  // ?storage=<id> picks a location (one Bobnet storage per location).
+  // Defaults to the first locker (rue de Cléry) for older callers.
+  const raw0 = req.query?.storage;
+  const asked = Array.isArray(raw0) ? raw0[0] : raw0;
+  if (asked != null && !/^\d{1,9}$/.test(asked)) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(400).json({ error: 'Invalid storage id' });
+    return;
+  }
+  const storageId = asked ?? STORAGE_ID;
+  if (!ALLOWED_STORAGES.includes(storageId)) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(404).json({ error: 'Unknown location' });
+    return;
+  }
+  // Short CDN cache: many visitors, one Bobnet call per location every ~30 s.
+  res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=30');
 
   try {
     const token = await getAccessToken();
-    const lockersRes = await fetch(`${BNCD_API_BASE}/storages/${STORAGE_ID}/lockers/`, {
+    const lockersRes = await fetch(`${BNCD_API_BASE}/storages/${storageId}/lockers/`, {
       headers: { Authorization: `Bearer ${token}` },
     });
 
     if (!lockersRes.ok) {
+      res.setHeader('Cache-Control', 'no-store');
       res.status(lockersRes.status).json({ error: 'Failed to fetch lockers from Bobnet' });
       return;
     }
@@ -95,6 +116,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   } catch (err) {
     console.error('lockers API error', err);
+    res.setHeader('Cache-Control', 'no-store');
     res.status(500).json({ error: 'Internal error fetching locker availability' });
   }
 }

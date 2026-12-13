@@ -13,15 +13,40 @@ interface Props {
   mobileCta?: boolean;
   /** Keep out of search engines (draft pages) */
   noindex?: boolean;
+  /** Language versions when the FR path is not just /fr + EN path. */
+  alternates?: { en: string; fr: string };
+  /** Page-specific schema.org objects (replace the default network data). */
+  jsonLd?: object[];
+  /** Sticky mobile button: where it goes and what it says. */
+  mobileCtaLink?: { href: string; label: string; external?: boolean };
 }
 
-const { title, description, mobileCta = true, noindex = false } = Astro.props;
+const { title, description, mobileCta = true, noindex = false, alternates, jsonLd, mobileCtaLink } = Astro.props;
 const lang = Astro.currentLocale ?? 'en';
 const t = useTranslations(lang);
 const finalTitle = title ?? t('meta.title');
 const finalDescription = description ?? t('meta.description');
 
 const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+const bare = Astro.url.pathname.replace(/^\/fr(?=\/|$)/, '') || '/';
+const altEn = new URL(alternates?.en ?? bare, Astro.site).toString();
+const altFr = new URL(alternates?.fr ?? `/fr${bare === '/' ? '' : bare}`, Astro.site).toString();
+
+// Default structured data: the Consign network (one LocalBusiness per open
+// location lives on its own page). Pages pass jsonLd to replace it.
+const ld = jsonLd ?? [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Consign',
+    url: Astro.site?.toString(),
+    logo: new URL('/icon-512.png', Astro.site).toString(),
+    email: 'contact@consignlocker.com',
+    telephone: '+33614010448',
+    description: finalDescription,
+    areaServed: 'Paris',
+  },
+];
 ---
 
 <!doctype html>
@@ -41,9 +66,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
     {noindex && <meta name="robots" content="noindex" />}
 
     <!-- hreflang -->
-    <link rel="alternate" hreflang="en" href={new URL(Astro.url.pathname.replace(/^\/fr/, '') || '/', Astro.site).toString()} />
-    <link rel="alternate" hreflang="fr" href={new URL(`/fr${Astro.url.pathname.replace(/^\/fr/, '') === '/' ? '' : Astro.url.pathname.replace(/^\/fr/, '')}`, Astro.site).toString()} />
-    <link rel="alternate" hreflang="x-default" href={Astro.site?.toString()} />
+    <link rel="alternate" hreflang="en" href={altEn} />
+    <link rel="alternate" hreflang="fr" href={altFr} />
+    <link rel="alternate" hreflang="x-default" href={altEn} />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -63,32 +88,15 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 
     <!-- Google Analytics: loaded only after consent (see Consent.astro) -->
 
-    <!-- Schema.org LocalBusiness -->
-    <script type="application/ld+json" set:html={JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'LocalBusiness',
-      name: 'Consign',
-      description: finalDescription,
-      url: Astro.site?.toString(),
-      image: new URL('/og-image.jpg', Astro.site).toString(),
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: 'Paris',
-        addressRegion: 'Île-de-France',
-        addressCountry: 'FR',
-        postalCode: '75002',
-      },
-      areaServed: 'Paris',
-      priceRange: '€€',
-      openingHours: 'Mo-Su 00:00-23:59',
-    })} />
+    <!-- Schema.org -->
+    {ld.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
   </head>
   <body>
     <a href="#main" class="skip-link">{lang === 'fr' ? 'Aller au contenu' : 'Skip to content'}</a>
     <Header />
     <main id="main"><slot /></main>
     <Footer />
-    {mobileCta && <MobileCta />}
+    {mobileCta && <MobileCta link={mobileCtaLink} />}
     <Consent />
 
     <script>

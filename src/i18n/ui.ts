@@ -15,7 +15,7 @@ export const ui = {
   en: {
     // Meta
     'meta.title': 'Consign — Paris, hands free.',
-    'meta.description': "Luggage storage in central Paris, 67 rue de Cléry, open 7am–10pm. Medium locker from €6 for up to 4 hours, pay by card at the machine. No app, no booking, no queue.",
+    'meta.description': "Luggage storage lockers across Paris, inside self-service laundromats near stations and sights. Open 7am–10pm. Medium locker from €6 for up to 4 hours, pay by card. No app, no booking, no queue.",
 
     // Nav
     'nav.how': 'How it works',
@@ -24,9 +24,9 @@ export const ui = {
 
     'nav.faq': 'FAQ',
     'nav.contact': 'Contact',
-    'nav.cta': 'Directions',
+    'nav.cta': "Find a locker",
     'cta.directions': 'Directions',
-    'cta.seeLocker': 'See the locker',
+    'cta.seeLocker': "See the lockers",
     'card.title': 'The locker',
     'card.where': 'Inside a self-service laundromat',
     'card.metro': 'Sentier, line 3 · 2 min walk',
@@ -51,13 +51,12 @@ export const ui = {
     'final.soon': 'Coming later: Le Marais, Latin Quarter, Montmartre, Gare du Nord.',
 
     // Hero
-    'hero.eyebrow': 'Paris · Sentier · 7am–10pm',
+    'hero.eyebrow': "Paris · 7am–10pm",
     'hero.title.a': 'We',
     'hero.title.b': 'store,',
     'hero.title.c': 'you',
     'hero.title.d': 'explore.',
-    'hero.subtitle':
-      'Drop your luggage in a smart locker in the Sentier, central Paris. Walk in, pay by card, and go. No app, no booking, no queue.',
+    'hero.subtitle': "Drop your luggage in a smart locker inside a Paris laundromat, near the stations and the sights. Walk in, pay by card, and go. No app, no booking, no queue.",
     'hero.cta.primary': 'Find a locker',
     'hero.cta.secondary': 'How it works',
     'hero.stat.uptime': '7am–10pm',
@@ -71,7 +70,7 @@ export const ui = {
     'faq.eyebrow': 'FAQ',
     'faq.title': 'Good to know.',
     'faq.q1': 'How does it work?',
-    'faq.a1': "Come to 67 rue de Cléry (inside a self-service laundromat). At the machine, choose a locker size and duration, then pay by card: the locker opens. Drop your bags and close the door. We email you a QR code: scan it at the machine to get your bags back. Open every day, 7am–10pm.",
+    'faq.a1': "Come to one of our lockers (each one is inside a self-service laundromat). At the machine, choose a locker size and duration, then pay by card: the locker opens. Drop your bags and close the door. We email you a QR code: scan it at the machine to get your bags back. Open every day, 7am–10pm.",
     'faq.q2': 'Is my luggage really safe?',
     'faq.a2': 'Yes. Each locker is built like a smart safe: sealed, with tamper detection. Only the QR code emailed to you opens it. The location is monitored.',
     'faq.q3': 'What sizes of luggage fit?',
@@ -186,7 +185,7 @@ export const ui = {
   fr: {
     // Meta
     'meta.title': 'Consign — Paris, les mains libres.',
-    'meta.description': "Consigne à bagages au cœur de Paris, 67 rue de Cléry, ouverte 7h–22h. Casier Moyen dès 6 € jusqu’à 4 h, paiement par carte à la machine. Sans appli, sans réservation, sans queue.",
+    'meta.description': "Consignes à bagages dans Paris, dans des laveries en libre-service près des gares et des sites touristiques. Ouvert 7h–22h. Casier Moyen dès 6 € jusqu’à 4 h, paiement par carte. Sans appli, sans réservation, sans queue.",
 
     // Nav
     'nav.how': 'Comment ça marche',
@@ -194,9 +193,9 @@ export const ui = {
     'nav.locations': 'Emplacements',
     'nav.faq': 'FAQ',
     'nav.contact': 'Contact',
-    'nav.cta': 'Itinéraire',
+    'nav.cta': "Trouver un casier",
     'cta.directions': 'Itinéraire',
-    'cta.seeLocker': 'Voir le casier',
+    'cta.seeLocker': "Voir les casiers",
     'card.title': 'Le casier',
     'card.where': 'Dans une laverie en libre-service',
     'card.metro': 'Sentier, ligne 3 · 2 min à pied',
@@ -221,13 +220,12 @@ export const ui = {
     'final.soon': 'Plus tard : Le Marais, Quartier Latin, Montmartre, Gare du Nord.',
 
     // Hero — slogan stays EN per brand decision
-    'hero.eyebrow': 'Paris · Sentier · 7h–22h',
+    'hero.eyebrow': "Paris · 7h–22h",
     'hero.title.a': 'We',
     'hero.title.b': 'store,',
     'hero.title.c': 'you',
     'hero.title.d': 'explore.',
-    'hero.subtitle':
-      'Déposez vos bagages dans un casier connecté du Sentier, au cœur de Paris. Venez, payez par carte, c’est fait. Sans appli, sans réservation, sans queue.',
+    'hero.subtitle': "Déposez vos bagages dans un casier connecté, dans une laverie de Paris, près des gares et des sites touristiques. Venez, payez par carte, c’est fait. Sans appli, sans réservation, sans queue.",
     'hero.cta.primary': 'Trouver un casier',
     'hero.cta.secondary': 'Comment ça marche',
     'hero.stat.uptime': '7h–22h',
@@ -241,7 +239,7 @@ export const ui = {
     'faq.eyebrow': 'FAQ',
     'faq.title': 'Bon à savoir.',
     'faq.q1': 'Comment ça marche ?',
-    'faq.a1': "Venez au 67 rue de Cléry (dans une laverie en libre-service). Sur la machine, choisissez la taille du casier et la durée, puis payez par carte : le casier s’ouvre. Déposez vos bagages et fermez la porte. Vous recevez un QR code par e‑mail : scannez-le à la machine pour récupérer vos bagages. Ouvert tous les jours, 7h–22h.",
+    'faq.a1': "Venez à l’un de nos casiers (chacun est dans une laverie en libre-service). Sur la machine, choisissez la taille du casier et la durée, puis payez par carte : le casier s’ouvre. Déposez vos bagages et fermez la porte. Vous recevez un QR code par e‑mail : scannez-le à la machine pour récupérer vos bagages. Ouvert tous les jours, 7h–22h.",
     'faq.q2': 'Mes bagages sont-ils vraiment en sécurité ?',
     'faq.a2': "Oui. Chaque casier est conçu comme un coffre-fort connecté : scellé, avec détection de manipulation. Seul le QR code reçu par e‑mail ouvre le vôtre. Le lieu est surveillé.",
     'faq.q3': 'Quelles tailles de bagages acceptez-vous ?',

@@ -1,11 +1,14 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import LockersGrid from '../../components/LockersGrid.astro';
+import LocationsMap from '../../components/LocationsMap.astro';
 ---
 
-<Layout
-  title="Disponibilité des casiers — Consign"
-  description="Vérifiez en temps réel la disponibilité des casiers Consign à Paris avant de vous déplacer. 10 casiers connectés ouverts 7h–22h tous les jours."
->
-  <LockersGrid />
+<Layout title="Casiers à bagages à Paris : carte et disponibilité | Consign" description="Tous les casiers Consign à Paris sur une carte, avec les places libres en direct. Dans des laveries ouvertes 7h–22h, près des gares et des sites touristiques.">
+  <div class="container-x lockers-page">
+    <LocationsMap as="h1" />
+  </div>
 </Layout>
+
+<style>
+  .lockers-page { padding-block: 2.5rem 5rem; max-width: 960px; }
+</style>

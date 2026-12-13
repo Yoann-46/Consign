@@ -1,24 +1,45 @@
 ---
 import { useTranslations, localizedPath } from '../i18n/ui';
-import { DIRECTIONS_URL, PRICES, PHONE_TEL, PHONE_DISPLAY, WHATSAPP_URL } from '../lib/site';
+import { PRICES, PHONE_TEL, PHONE_DISPLAY, WHATSAPP_URL } from '../lib/site';
+import { LOCATIONS, directionsUrl, fullAddress, locationPath, type Location } from '../data/locations';
+
+interface Props {
+  location?: Location;
+  /** Heading level: h2 inside a page, h3 inside a list. */
+  as?: 'h2' | 'h3';
+}
+const { location: loc = LOCATIONS[0], as: H = 'h2' } = Astro.props;
 
 const lang = Astro.currentLocale ?? 'en';
 const t = useTranslations(lang);
 const fr = lang === 'fr';
 const eur = (n: number) => (fr ? `${n} €` : `€${n}`);
+const L = fr ? 'fr' : 'en';
+const soon = loc.status === 'soon';
+const nearestOpen = LOCATIONS.find((l) => l.status === 'open' && l.slug !== loc.slug);
+const metro = fr
+  ? `${loc.metro.name}, ligne ${loc.metro.lines} · ${loc.metro.minutes} min à pied`
+  : `${loc.metro.name}, line ${loc.metro.lines} · ${loc.metro.minutes} min walk`;
 const sizes = [
   { key: 'm', name: t('card.medium'), ...PRICES.m },
   { key: 'l', name: t('card.large'), ...PRICES.l },
 ] as const;
 ---
 
-<article class="lcard" id="casier" aria-labelledby="lcard-title">
+<article class="lcard" id={`casier-${loc.slug}`} aria-labelledby={`lcard-title-${loc.slug}`}>
   <header class="lcard-head">
-    <h2 id="lcard-title" class="lcard-title">{t('card.title')} <span class="lcard-place">· Sentier</span></h2>
+    <H id={`lcard-title-${loc.slug}`} class="lcard-title">{t('card.title')}{' '}<span class="lcard-place">· {loc.area[L]}</span></H>
+    {soon ? (
+      <span class="lcard-live" data-state="soon">
+        <span class="lcard-live-dot" aria-hidden="true"></span>
+        <span>{fr ? 'Ouverture prochaine' : 'Opening soon'}</span>
+      </span>
+    ) : (
     <a
       href={localizedPath(lang, '/lockers')}
       class="lcard-live"
       data-live
+      data-storage={loc.storageId}
       data-lang={lang}
       data-loading={t('card.live.loading')}
       data-free={t('card.live.free')}
@@ -30,6 +51,7 @@ const sizes = [
       <span class="lcard-live-dot" aria-hidden="true"></span>
       <span data-live-text>{t('card.live.error')}</span>
     </a>
+    )}
   </header>
 
   <dl class="lcard-facts">
@@ -38,21 +60,21 @@ const sizes = [
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 7-8 13-8 13s-8-6-8-13a8 8 0 0 1 16 0z" /><circle cx="12" cy="10" r="3" /></svg>
         <span class="sr-only">{fr ? 'Adresse' : 'Address'}</span>
       </dt>
-      <dd><strong>67 rue de Cléry, 75002 Paris</strong><span>{t('card.where')}</span></dd>
+      <dd><strong>{fullAddress(loc)}</strong><span>{t('card.where')}</span></dd>
     </div>
     <div class="lcard-fact">
       <dt>
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="4" /><path d="M9 17l-2 4M15 17l2 4" /><path d="M8.5 10h7" /></svg>
         <span class="sr-only">{fr ? 'Métro' : 'Metro'}</span>
       </dt>
-      <dd>{t('card.metro')}</dd>
+      <dd>{metro}</dd>
     </div>
     <div class="lcard-fact">
       <dt>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></svg>
         <span class="sr-only">{fr ? 'Horaires' : 'Hours'}</span>
       </dt>
-      <dd>{t('card.hours')}</dd>
+      <dd>{loc.hours.label[L]}</dd>
     </div>
   </dl>
 
@@ -84,10 +106,17 @@ const sizes = [
     {t('card.pay')}
   </p>
 
+  {soon && nearestOpen && (
+    <p class="lcard-soon">
+      {fr ? 'Ce casier n’est pas encore installé. En attendant, ' : 'This locker isn’t installed yet. Meanwhile, '}
+      <a href={locationPath(L, nearestOpen.slug)}>{fr ? `notre casier ${nearestOpen.area.fr} est ouvert` : `our ${nearestOpen.area.en} locker is open`}</a>.
+    </p>
+  )}
+
   <div class="lcard-actions">
     <a
-      href={DIRECTIONS_URL}
-      class="btn btn-primary"
+      href={directionsUrl(loc)}
+      class={soon ? 'btn btn-ghost' : 'btn btn-primary'}
       target="_blank"
       rel="noopener noreferrer"
       onclick="if(window.gtag){window.gtag('event','get_directions_click',{event_category:'engagement',event_label:'locker_card'});}"
@@ -294,6 +323,18 @@ const sizes = [
     white-space: nowrap;
   }
 
+  .lcard-live[data-state='soon'] { color: var(--color-ink-soft); }
+  .lcard-live[data-state='soon'] .lcard-live-dot { background: var(--color-yellow-deep); box-shadow: none; animation: none; }
+  .lcard-soon {
+    margin: 0;
+    padding: 0.8rem 1rem;
+    border-radius: 12px;
+    background: var(--color-yellow-soft);
+    font-size: 0.95rem;
+    color: var(--color-ink);
+  }
+  .lcard-soon a { color: var(--color-ink); font-weight: 700; text-underline-offset: 3px; }
+
   .sr-only {
     position: absolute;
     width: 1px;
@@ -308,13 +349,14 @@ const sizes = [
 </style>
 
 <script>
-  // Live count from /api/lockers. The link (to /lockers) is the fallback.
-  const el = document.querySelector<HTMLElement>('[data-live]');
-  const text = el?.querySelector<HTMLElement>('[data-live-text]');
+  // Live count from /api/lockers?storage=<id>, one per card. The link is the fallback.
+  function setup(el: HTMLElement) {
+  const text = el.querySelector<HTMLElement>('[data-live-text]');
+  const storage = el.dataset.storage;
   async function refresh() {
-    if (!el || !text) return;
+    if (!text || !storage) return;
     try {
-      const res = await fetch('/api/lockers');
+      const res = await fetch(`/api/lockers?storage=${encodeURIComponent(storage)}`);
       if (!res.ok) throw new Error(String(res.status));
       const d = (await res.json()) as { total: number; available: number };
       if (typeof d.available !== 'number') throw new Error('bad payload');
@@ -330,9 +372,11 @@ const sizes = [
       text.textContent = el.dataset.error!;
     }
   }
-  if (el && text) {
+  if (text && storage) {
     text.textContent = el.dataset.loading!;
     refresh();
     setInterval(() => { if (!document.hidden) refresh(); }, 60_000);
   }
+  }
+  document.querySelectorAll<HTMLElement>('.lcard [data-live]').forEach(setup);
 </script>
