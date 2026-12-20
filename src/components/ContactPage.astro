@@ -1,5 +1,5 @@
 ---
-import { useTranslations } from '../i18n/ui';
+import { useTranslations, localizedPath } from '../i18n/ui';
 
 const lang = Astro.currentLocale ?? 'en';
 const t = useTranslations(lang);
@@ -26,7 +26,7 @@ const methods = [
     label: t('contact.method.visit.label'),
     value: t('contact.method.visit.value'),
     hint: t('contact.method.visit.hint'),
-    href: 'https://www.google.com/maps/dir/?api=1&destination=67+rue+de+Cl%C3%A9ry+75002+Paris',
+    href: localizedPath(lang, '/lockers'),
     accent: 'coral',
   },
 ] as const;
@@ -45,7 +45,7 @@ const methods = [
     <ul class="contact-methods" data-contact-anim="methods" data-reveal>
       {methods.map((m) => (
         <li class={`method accent-${m.accent}`}>
-          <a class="method-link" href={m.href} target={m.icon !== 'mail' ? '_blank' : undefined} rel="noopener noreferrer">
+          <a class="method-link" href={m.href} target={m.icon === 'whatsapp' ? '_blank' : undefined} rel="noopener noreferrer">
             <span class="method-icon" aria-hidden="true">
               {m.icon === 'mail' && (
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">

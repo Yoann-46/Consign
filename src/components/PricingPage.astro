@@ -1,6 +1,6 @@
 ---
 import { useTranslations, localizedPath } from '../i18n/ui';
-import { DIRECTIONS_URL, PRICES } from '../lib/site';
+import { PRICES } from '../lib/site';
 
 const lang = Astro.currentLocale ?? 'en';
 const t = useTranslations(lang);
@@ -101,7 +101,7 @@ const lockers = [
         {t('pricing.note')}
       </p>
       <div class="pricing-ctas">
-        <a href={DIRECTIONS_URL} target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+        <a href={localizedPath(lang, '/lockers')} class="btn btn-primary">
           {t('pricing.cta')}
           <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
         </a>

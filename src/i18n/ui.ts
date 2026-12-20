@@ -132,9 +132,9 @@ export const ui = {
     'contact.method.whatsapp.label': 'WhatsApp',
     'contact.method.whatsapp.value': '+33 6 14 01 04 48',
     'contact.method.whatsapp.hint': 'For urgent stuff',
-    'contact.method.visit.label': 'Visit',
-    'contact.method.visit.value': '67 rue de Cléry, 75002 Paris',
-    'contact.method.visit.hint': 'Open 7am–10pm',
+    'contact.method.visit.label': 'Our lockers',
+    'contact.method.visit.value': '7 laundromats in Paris',
+    'contact.method.visit.hint': 'Open 7am–10pm, see the map',
     'contact.form.title': 'Send us a message',
     'contact.form.name': 'Your name',
     'contact.form.email': 'Your email',
@@ -164,7 +164,7 @@ export const ui = {
     'pricing.slot.day': "Day · 24 h",
     'pricing.popular': 'Most popular',
     'pricing.note': "Prices include all taxes. Pay by card at the machine, no account needed.",
-    'pricing.cta': 'Directions',
+    'pricing.cta': 'Find a locker',
     'pricing.faq.link': 'Got questions? See the FAQ',
 
     // Footer
@@ -301,9 +301,9 @@ export const ui = {
     'contact.method.whatsapp.label': 'WhatsApp',
     'contact.method.whatsapp.value': '+33 6 14 01 04 48',
     'contact.method.whatsapp.hint': 'Pour les urgences',
-    'contact.method.visit.label': 'Sur place',
-    'contact.method.visit.value': '67 rue de Cléry, 75002 Paris',
-    'contact.method.visit.hint': 'Ouvert 7h–22h',
+    'contact.method.visit.label': 'Nos casiers',
+    'contact.method.visit.value': '7 laveries à Paris',
+    'contact.method.visit.hint': 'Ouvert 7h–22h, voir la carte',
     'contact.form.title': 'Envoyez-nous un message',
     'contact.form.name': 'Votre nom',
     'contact.form.email': 'Votre email',
@@ -333,7 +333,7 @@ export const ui = {
     'pricing.slot.day': "Journée · 24 h",
     'pricing.popular': 'Le plus choisi',
     'pricing.note': "Prix toutes taxes comprises. Paiement par carte à la machine, sans compte.",
-    'pricing.cta': 'Itinéraire',
+    'pricing.cta': 'Trouver un casier',
     'pricing.faq.link': 'Des questions ? Consultez la FAQ',
 
     // Footer

@@ -34,6 +34,11 @@ const sizes = [
         <span class="lcard-live-dot" aria-hidden="true"></span>
         <span>{fr ? 'Ouverture prochaine' : 'Opening soon'}</span>
       </span>
+    ) : !loc.storageId ? (
+      <span class="lcard-live" data-state="open">
+        <span class="lcard-live-dot" aria-hidden="true"></span>
+        <span>{fr ? 'Ouvert' : 'Open'} · {loc.hours.label[L]}</span>
+      </span>
     ) : (
     <a
       href={localizedPath(lang, '/lockers')}
@@ -189,7 +194,8 @@ const sizes = [
     background: var(--color-ink-faint);
     flex-shrink: 0;
   }
-  .lcard-live[data-state='free'] .lcard-live-dot {
+  .lcard-live[data-state='free'] .lcard-live-dot,
+  .lcard-live[data-state='open'] .lcard-live-dot {
     background: #16a34a;
     box-shadow: 0 0 0 0 color-mix(in srgb, #16a34a 45%, transparent);
     animation: live-pulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
