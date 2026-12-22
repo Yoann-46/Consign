@@ -8,10 +8,14 @@ import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 
 // Table `orders` : remplie par le lecteur `consign-orders-sync` du VPS.
 // Le site ne fait que la lire (contrat : docs/backoffice-spec.md).
-// Noms des emplacements, à tenir à jour avec storageId dans src/data/locations.ts
+// Noms des emplacements, à tenir à jour avec storageId et ordersStorageId dans src/data/locations.ts
 // (recopiés ici car les fonctions de api/ restent autonomes).
 const STORAGES: Record<string, { slug: string; name: string }> = {
   '370': { slug: 'sentier', name: 'Sentier' },
+  '646': { slug: 'gare-de-l-est', name: 'Gare de l’Est' },
+  '662': { slug: 'montmartre', name: 'Montmartre' },
+  '648': { slug: 'mouffetard', name: 'Mouffetard' },
+  '645': { slug: 'quartier-latin', name: 'Quartier latin' },
 };
 
 interface VercelRequest {
@@ -163,7 +167,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const storages = (await sql`
       SELECT storage_id, MAX(storage_name) AS storage_name
       FROM orders
-      WHERE storage_id IS NOT NULL
+      WHERE storage_id IS NOT NULL AND status <> 'cancelled'
       GROUP BY 1
     `) as { storage_id: string; storage_name: string | null }[];
 
@@ -171,7 +175,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       SELECT kind, storage_id, storage_name, size, service_name, amount, currency, status,
              ordered_at, picked_up_at, customer_email
       FROM orders
-      WHERE ordered_at >= ${start}
+      WHERE ordered_at >= ${start} AND status <> 'cancelled'
         AND (${storageId}::text IS NULL OR storage_id = ${storageId})
       ORDER BY ordered_at DESC
       LIMIT 200
