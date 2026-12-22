@@ -26,7 +26,7 @@ Programme Python séparé du site, qui tourne toutes les 30 minutes sur le VPS H
 
 1. Il lit les nouvelles commandes BION via CORB (s'arrête à la première déjà connue).
 2. Il les enregistre dans une base SQLite locale (clients, commandes, envois).
-3. Environ 3 h après le dépôt du bagage (et non la récupération, voir plus haut : à corriger), il envoie **un seul** e-mail de demande d'avis au client, en français, anglais ou espagnol (anglais par défaut).
+3. Environ 3 h après la récupération du bagage (bit 18 de la réservation, corrigé le 2026-12-22 ; avant, l'envoi partait 3 h après le dépôt), il envoie **un seul** e-mail de demande d'avis au client, en français, anglais ou espagnol (anglais par défaut).
 
 | Règle | Valeur |
 |---|---|
@@ -51,5 +51,9 @@ Le texte et le design de l'e-mail sont validés par Yoann : ne pas les modifier 
 3. Pas de sauvegarde automatique du code ni de la base sur le VPS.
 
 ## Pour le dashboard des commandes
+
+### Lecteur de commandes (`consign-orders-sync`)
+
+Deuxième programme sur le VPS, séparé du script d'avis et sans aucun envoi d'e-mail. Toutes les 15 minutes, il lit les commandes des deux comptes BION et les copie dans la table `orders` de Neon (upsert). Le compte du script d'avis s'y connecte avec `clientApp = null` pour ne couper aucune session. Code sur le VPS uniquement (dépôt git local).
 
 Le back-office prévu (`/admin`) lira les commandes depuis une table `orders` dans Neon. Elle sera alimentée par un lecteur dédié sur le VPS (`consign-orders-sync`, séparé du script d'avis, sans envoi d'e-mail), qui gère les deux comptes BION. Contrat de la table : `docs/backoffice-spec.md`. Le plan est suivi dans le projet Consign.
