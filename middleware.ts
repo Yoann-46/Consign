@@ -1,7 +1,6 @@
 // Vercel Edge Middleware — HTTP Basic Auth gate for the back-office.
 // Runs on the platform level (independent of Astro), so it protects both
-// the /admin page itself and the /api/admin/* data endpoint.
-// Note: /prospection and /api/prospection are intentionally public.
+// the /admin pages themselves and the /api/admin/* data endpoints.
 
 export const config = {
   matcher: ['/admin/:path*', '/api/admin/:path*'],

@@ -6,13 +6,15 @@
 interface Props {
   title: string;
   active: 'dashboard' | 'prospection' | 'occupation';
+  /** Page plein écran (cartes) : pas de marges ni de styles de contenu. */
+  full?: boolean;
 }
 
-const { title, active } = Astro.props;
+const { title, active, full = false } = Astro.props;
 
 const NAV = [
   { key: 'dashboard', label: 'Dashboard', href: '/admin' },
-  { key: 'prospection', label: 'Prospection', href: '/prospection' },
+  { key: 'prospection', label: 'Prospection', href: '/admin/prospection' },
   { key: 'occupation', label: 'Occupation', href: '/admin/occupation' },
 ] as const;
 ---
@@ -29,11 +31,12 @@ const NAV = [
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    <slot name="head" />
   </head>
   <body>
-    <div class="app">
-      <aside>
-        <div class="logo">Consign<b>.</b></div>
+    <div class:list={['bo-app', { 'is-full': full }]}>
+      <aside class="bo-side">
+        <div class="bo-logo">Consign<b>.</b></div>
         <nav aria-label="Back-office">
           {NAV.map((item) => (
             <a href={item.href} class:list={[{ on: item.key === active }]} aria-current={item.key === active ? 'page' : undefined}>
@@ -43,13 +46,14 @@ const NAV = [
         </nav>
         <small>Back-office · accès protégé</small>
       </aside>
-      <main><slot /></main>
+      <main class={full ? 'bo-full' : 'bo-content'}><slot /></main>
     </div>
   </body>
 </html>
 
 <style is:global>
-  :root {
+  /* :where() = spécificité nulle, pour qu'une page puisse garder ses propres réglages. */
+  :where(:root) {
     color-scheme: light dark;
     --bg: light-dark(#fafaf7, #141413);
     --warm: light-dark(#f3f1ea, #1f1e1c);
@@ -62,40 +66,48 @@ const NAV = [
     --coral-d: light-dark(#cf3b3b, #ff8a8a);
     --yellow: #f8f8b0;
   }
-  * { box-sizing: border-box; min-width: 0; }
-  body {
+  :where(body) {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
     font: 15px/1.5 'Open Sans', ui-sans-serif, system-ui, Arial, sans-serif;
     overflow-x: clip;
   }
-  .app { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
-  aside { background: #1a1a1a; color: #fafaf7; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; }
-  aside nav { display: flex; flex-direction: column; gap: 4px; }
-  .logo { font-weight: 700; letter-spacing: -.045em; font-size: 1.6rem; line-height: 1; margin: 0 8px 28px; }
-  .logo b { color: var(--coral); }
-  aside a { color: #c9c7bf; text-decoration: none; padding: 10px 12px; border-radius: 10px; font-weight: 600; display: flex; justify-content: space-between; gap: 10px; }
-  aside a.on { background: #2b2a28; color: #fff; }
-  aside a.on::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--coral); align-self: center; }
-  aside small { margin-top: auto; color: #8a8880; font-size: 12px; padding: 0 12px; }
-  main { padding: 28px clamp(16px, 3vw, 40px) 48px; max-width: 1240px; width: 100%; }
-  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
-  h1 { font-weight: 800; letter-spacing: -.03em; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.05; margin: 0; }
-  .sub { color: var(--faint); margin: 6px 0 0; font-size: 13px; }
-  .card { background: var(--card); border: 1.5px solid var(--rule); border-radius: 18px; padding: 18px; }
-  select { font: 600 14px 'Open Sans', ui-sans-serif, system-ui, Arial, sans-serif; color: var(--ink); background: var(--card); border: 1.5px solid var(--rule); border-radius: 999px; padding: 8px 14px; min-height: 42px; }
-  a:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th { text-align: start; color: var(--faint); font-weight: 600; font-size: 12px; padding: 8px 10px; border-bottom: 1.5px solid var(--rule); }
-  td { padding: 10px; border-bottom: 1px solid var(--rule); }
-  tbody tr:hover { background: var(--warm); }
-  .scroll { overflow-x: auto; }
+  .bo-app { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+  .bo-app.is-full { height: 100vh; height: 100dvh; min-height: 0; }
+  .bo-full { min-width: 0; min-height: 0; }
+  .bo-side { box-sizing: border-box; background: #1a1a1a; color: #fafaf7; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; font: 15px/1.5 'Open Sans', ui-sans-serif, system-ui, Arial, sans-serif; }
+  .bo-side nav { display: flex; flex-direction: column; gap: 4px; }
+  .bo-logo { font-weight: 700; letter-spacing: -.045em; font-size: 1.6rem; line-height: 1; margin: 0 8px 28px; }
+  .bo-logo b { color: var(--coral); }
+  .bo-side a { color: #c9c7bf; text-decoration: none; padding: 10px 12px; border-radius: 10px; font-weight: 600; display: flex; justify-content: space-between; gap: 10px; }
+  .bo-side a.on { background: #2b2a28; color: #fff; }
+  .bo-side a.on::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--coral); align-self: center; }
+  .bo-side a:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+  .bo-side small { margin-top: auto; color: #8a8880; font-size: 12px; padding: 0 12px; }
+
+  .bo-content { padding: 28px clamp(16px, 3vw, 40px) 48px; max-width: 1240px; width: 100%; min-width: 0; }
+  .bo-content, .bo-content * { box-sizing: border-box; min-width: 0; }
+  .bo-content header { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; margin-bottom: 20px; }
+  .bo-content h1 { font-weight: 800; letter-spacing: -.03em; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.05; margin: 0; }
+  .bo-content .sub { color: var(--faint); margin: 6px 0 0; font-size: 13px; }
+  .bo-content .card { background: var(--card); border: 1.5px solid var(--rule); border-radius: 18px; padding: 18px; }
+  .bo-content select { font: 600 14px 'Open Sans', ui-sans-serif, system-ui, Arial, sans-serif; color: var(--ink); background: var(--card); border: 1.5px solid var(--rule); border-radius: 999px; padding: 8px 14px; min-height: 42px; }
+  .bo-content a:focus-visible, .bo-content button:focus-visible, .bo-content select:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+  .bo-content table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .bo-content th { text-align: start; color: var(--faint); font-weight: 600; font-size: 12px; padding: 8px 10px; border-bottom: 1.5px solid var(--rule); }
+  .bo-content td { padding: 10px; border-bottom: 1px solid var(--rule); }
+  .bo-content tbody tr:hover { background: var(--warm); }
+  .bo-content .scroll { overflow-x: auto; }
+
   @media (max-width: 900px) {
-    .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-    aside { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px 16px; }
-    aside nav { flex-direction: row; flex-wrap: wrap; }
-    .logo { margin: 0 16px 0 4px; font-size: 1.3rem; }
-    aside small { display: none; }
+    .bo-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    .bo-side { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px 16px; }
+    .bo-side nav { flex-direction: row; flex-wrap: wrap; }
+    .bo-logo { margin: 0 16px 0 4px; font-size: 1.3rem; }
+    .bo-side small { display: none; }
+  }
+  @media (max-width: 800px) {
+    .bo-app.is-full { height: auto; min-height: 100dvh; }
   }
 </style>

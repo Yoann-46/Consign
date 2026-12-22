@@ -5,6 +5,8 @@
   "redirects": [
     { "source": "/business", "destination": "/contact", "permanent": true },
     { "source": "/fr/business", "destination": "/fr/contact", "permanent": true },
-    { "source": "/admin/stats", "destination": "/admin/occupation", "permanent": true }
+    { "source": "/admin/stats", "destination": "/admin/occupation", "permanent": true },
+    { "source": "/prospection", "destination": "/admin/prospection", "permanent": true },
+    { "source": "/prospectionsbd", "destination": "/admin/prospection/sbd", "permanent": true }
   ]
 }
