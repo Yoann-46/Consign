@@ -8,10 +8,14 @@ import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 
 // Table `orders` : remplie par le lecteur `consign-orders-sync` du VPS.
 // Le site ne fait que la lire (contrat : docs/backoffice-spec.md).
-// Noms des emplacements, à tenir à jour avec storageId dans src/data/locations.ts
+// Noms des emplacements, à tenir à jour avec storageId et ordersStorageId dans src/data/locations.ts
 // (recopiés ici car les fonctions de api/ restent autonomes).
 const STORAGES: Record<string, { slug: string; name: string }> = {
   '370': { slug: 'sentier', name: 'Sentier' },
+  '646': { slug: 'gare-de-l-est', name: 'Gare de l’Est' },
+  '662': { slug: 'montmartre', name: 'Montmartre' },
+  '648': { slug: 'mouffetard', name: 'Mouffetard' },
+  '645': { slug: 'quartier-latin', name: 'Quartier latin' },
 };
 
 interface VercelRequest {

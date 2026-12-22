@@ -4,7 +4,7 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { openLocations } from '../../data/locations';
 
-const locations = openLocations().map((l) => ({ slug: l.slug, name: l.area.fr, storageId: l.storageId ?? null }));
+const locations = openLocations().map((l) => ({ slug: l.slug, name: l.area.fr, storageId: l.storageId ?? l.ordersStorageId ?? null }));
 ---
 
 <AdminLayout title="Dashboard" active="dashboard">
@@ -182,7 +182,9 @@ const locations = openLocations().map((l) => ({ slug: l.slug, name: l.area.fr, s
   function fillLocations(storages: Data['storages']) {
     for (const s of [...storages].sort((a, b) => a.storageId.localeCompare(b.storageId))) {
       if (names.has(s.storageId)) continue;
-      colors.set(s.storageId, EXTRA[colors.size % EXTRA.length]);
+      // D'abord une couleur pas encore prise, pour ne pas confondre deux emplacements.
+      const used = [...colors.values()];
+      colors.set(s.storageId, EXTRA.find((c) => !used.includes(c)) ?? EXTRA[colors.size % EXTRA.length]);
       names.set(s.storageId, s.name);
     }
     const select = $<HTMLSelectElement>('loc');

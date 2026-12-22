@@ -41,6 +41,12 @@ export interface Location {
   /** Opening hours as displayed, and as schema.org openingHours. */
   hours: { label: T; schema: string };
   storageId?: string;
+  /**
+   * BION storage id, for the back-office sales only. Unlike storageId it does
+   * not turn on the public live count (that storage is not readable by
+   * /api/lockers yet). Keep in sync with STORAGES in api/admin/.
+   */
+  ordersStorageId?: string;
   /** Google Business Profile, once it exists. */
   google?: { placeUrl: string };
   landmarks: Landmark[];
@@ -105,6 +111,7 @@ export const LOCATIONS: Location[] = [
     lng: 2.3625725,
     metro: { name: 'Château-Landon', lines: '7', minutes: 2 },
     hours: { label: HOURS_7_22, schema: 'Mo-Su 07:00-22:00' },
+    ordersStorageId: '646',
     landmarks: [
       { name: { en: 'Gare de l’Est', fr: 'Gare de l’Est' }, minutes: 6 },
       { name: { en: 'Gare du Nord', fr: 'Gare du Nord' }, minutes: 9 },
@@ -143,6 +150,7 @@ export const LOCATIONS: Location[] = [
     lng: 2.3468229,
     metro: { name: 'Anvers', lines: '2', minutes: 3 },
     hours: { label: HOURS_7_22, schema: 'Mo-Su 07:00-22:00' },
+    ordersStorageId: '662',
     landmarks: [
       { name: { en: 'Halle Saint-Pierre', fr: 'Halle Saint-Pierre' }, minutes: 5 },
       { name: { en: 'Sacré-Cœur', fr: 'Sacré-Cœur' }, minutes: 10 },
@@ -260,6 +268,7 @@ export const LOCATIONS: Location[] = [
     lng: 2.3499156,
     metro: { name: 'Place Monge', lines: '7', minutes: 3 },
     hours: { label: HOURS_7_22, schema: 'Mo-Su 07:00-22:00' },
+    ordersStorageId: '648',
     landmarks: [
       { name: { en: 'Rue Mouffetard', fr: 'Rue Mouffetard' }, minutes: 2 },
       { name: { en: 'Panthéon', fr: 'Panthéon' }, minutes: 8 },
@@ -299,6 +308,7 @@ export const LOCATIONS: Location[] = [
     lng: 2.3446558,
     metro: { name: 'Censier-Daubenton', lines: '7', minutes: 7 },
     hours: { label: HOURS_7_22, schema: 'Mo-Su 07:00-22:00' },
+    ordersStorageId: '645',
     landmarks: [
       { name: { en: 'Val-de-Grâce', fr: 'Val-de-Grâce' }, minutes: 5 },
       { name: { en: 'Rue Mouffetard', fr: 'Rue Mouffetard' }, minutes: 6 },
