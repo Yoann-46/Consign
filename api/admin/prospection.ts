@@ -1,13 +1,13 @@
-// Vercel Serverless Function — /api/prospection
-// Public (no auth, by choice). CRUD for the sales prospecting map
-// (hidden page /prospection): locations negotiated with shops + installed lockers.
+// Vercel Serverless Function — /api/admin/prospection
+// Protected by middleware.ts (Basic Auth). CRUD for the sales prospecting map
+// (page /admin/prospection): locations negotiated with shops + installed lockers.
 //
-//   GET    /api/prospection                → { items, couleurs }
-//   POST   /api/prospection                → create (JSON body)
-//   PUT    /api/prospection?id=<id>        → update (JSON body, partial allowed)
-//   PUT    /api/prospection?bulk=1         → { ids: number[], couleur } recolor several
-//   PUT    /api/prospection?couleurs=1     → { noms: string[10] } rename the colors
-//   DELETE /api/prospection?id=<id>        → delete
+//   GET    /api/admin/prospection                → { items, couleurs }
+//   POST   /api/admin/prospection                → create (JSON body)
+//   PUT    /api/admin/prospection?id=<id>        → update (JSON body, partial allowed)
+//   PUT    /api/admin/prospection?bulk=1         → { ids: number[], couleur } recolor several
+//   PUT    /api/admin/prospection?couleurs=1     → { noms: string[10] } rename the colors
+//   DELETE /api/admin/prospection?id=<id>        → delete
 //
 // Each location has a pin color (index 0-9, palette defined in the page).
 // Color names are shared in table prospection_couleurs. The old `statut`
@@ -289,7 +289,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Allow', 'GET, POST, PUT, PATCH, DELETE');
     res.status(405).json({ error: 'Méthode non autorisée' });
   } catch (err) {
-    console.error('[api/prospection]', err);
+    console.error('[api/admin/prospection]', err);
     res.status(500).json({ error: 'Erreur serveur' });
   }
 }
