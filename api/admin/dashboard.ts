@@ -167,7 +167,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const storages = (await sql`
       SELECT storage_id, MAX(storage_name) AS storage_name
       FROM orders
-      WHERE storage_id IS NOT NULL
+      WHERE storage_id IS NOT NULL AND status <> 'cancelled'
       GROUP BY 1
     `) as { storage_id: string; storage_name: string | null }[];
 
@@ -175,7 +175,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       SELECT kind, storage_id, storage_name, size, service_name, amount, currency, status,
              ordered_at, picked_up_at, customer_email
       FROM orders
-      WHERE ordered_at >= ${start}
+      WHERE ordered_at >= ${start} AND status <> 'cancelled'
         AND (${storageId}::text IS NULL OR storage_id = ${storageId})
       ORDER BY ordered_at DESC
       LIMIT 200

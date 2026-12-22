@@ -100,7 +100,6 @@ interface VercelResponse {
 const STATUS: Record<string, string> = {
   in_progress: 'En cours',
   picked_up: 'Récupérée',
-  cancelled: 'Annulée',
   unknown: 'À vérifier',
 };
 const SIZE: Record<string, string> = { M: 'Moyen', L: 'Grand' };
@@ -137,6 +136,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       FROM orders
       WHERE ordered_at >= (date_trunc('day', now() AT TIME ZONE 'Europe/Paris')
                            - make_interval(days => ${days - 1}::int)) AT TIME ZONE 'Europe/Paris'
+        AND status <> 'cancelled'
         AND (${storageId}::text IS NULL OR storage_id = ${storageId})
       ORDER BY ordered_at DESC
     `) as Record<string, any>[];

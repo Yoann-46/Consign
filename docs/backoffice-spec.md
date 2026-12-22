@@ -22,7 +22,7 @@ Menu latéral (encre, logo « Consign. ») avec trois entrées :
 - Graphe « Chiffre d'affaires par jour » : barres par jour, empilées par emplacement, en SVG fait main (pas de bibliothèque de graphes), redessiné à la largeur du bloc.
 - « Par emplacement » : barres horizontales du CA de la période, triées.
 - Tableau « Commandes » : date, heure, emplacement, taille, durée (`service_name`), montant, **statut** (« En cours » si le bagage n'est pas récupéré, « Récupérée » sinon), **heure de récupération** (vide si en cours ; date + heure si ce n'est pas le jour du dépôt), e-mail client. Les e-mails sont masqués (`jo•••@gmail.com`) et s'affichent au clic. Bouton « Exporter en CSV ».
-- Les commandes annulées n'entrent pas dans le CA ni dans le nombre de commandes ; elles restent visibles dans le tableau avec le statut « Annulée ». Un statut `unknown` s'affiche « À vérifier ».
+- Les commandes annulées n'entrent pas dans le CA ni dans le nombre de commandes ; elles n'apparaissent ni dans le tableau ni dans l'export CSV (demande de Yoann). Un statut `unknown` s'affiche « À vérifier ».
 - État vide propre tant que la table `orders` est vide.
 
 ## Données : table `orders` dans Neon
