@@ -21,38 +21,51 @@ Menu latéral (encre, logo « Consign. ») avec trois entrées :
 - 4 indicateurs : chiffre d'affaires TTC, nombre de commandes, panier moyen, casiers actifs. Les trois premiers avec l'évolution en % par rapport à la période précédente de même durée.
 - Graphe « Chiffre d'affaires par jour » : barres par jour, empilées par emplacement, en SVG fait main (pas de bibliothèque de graphes), redessiné à la largeur du bloc.
 - « Par emplacement » : barres horizontales du CA de la période, triées.
-- Tableau « Commandes » : date, heure, emplacement, taille, formule, montant, **statut** (« En cours » si le bagage n'est pas récupéré, « Récupérée » sinon), **heure de récupération** (vide si en cours ; date + heure si ce n'est pas le jour du dépôt), e-mail client. Les e-mails sont masqués (`jo•••@gmail.com`) et s'affichent au clic. Bouton « Exporter en CSV ».
-- Les commandes annulées n'entrent pas dans le CA ni dans le nombre de commandes ; elles restent visibles dans le tableau avec le statut « Annulée ».
+- Tableau « Commandes » : date, heure, emplacement, taille, durée (`service_name`), montant, **statut** (« En cours » si le bagage n'est pas récupéré, « Récupérée » sinon), **heure de récupération** (vide si en cours ; date + heure si ce n'est pas le jour du dépôt), e-mail client. Les e-mails sont masqués (`jo•••@gmail.com`) et s'affichent au clic. Bouton « Exporter en CSV ».
+- Les commandes annulées n'entrent pas dans le CA ni dans le nombre de commandes ; elles restent visibles dans le tableau avec le statut « Annulée ». Un statut `unknown` s'affiche « À vérifier ».
 - État vide propre tant que la table `orders` est vide.
 
 ## Données : table `orders` dans Neon
 
-Elle est **remplie par le programme `consigne-reviews` du VPS** (hors de ce dépôt), qui lit les commandes BION. Le site ne fait que la lire. Contrat de la table :
+Elle est **remplie par un lecteur dédié sur le VPS** (`consign-orders-sync`, hors de ce dépôt, séparé du script d'avis), qui lit les commandes BION des deux comptes. Le site ne fait que la lire. Contrat de la table :
 
 ```sql
 CREATE TABLE IF NOT EXISTS orders (
-  id             SERIAL PRIMARY KEY,
-  bion_account   TEXT NOT NULL,          -- libellé du compte BION d'origine (2 comptes jusqu'à janvier 2027)
-  bion_order_id  TEXT NOT NULL,
-  storage_id     TEXT,                   -- storage BION, relié à storageId dans src/data/locations.ts
-  locker         TEXT,                   -- numéro ou alias du casier
-  size           TEXT,                   -- 'M' | 'L' | NULL
-  formula        TEXT,                   -- 'half_day' | 'day' | NULL
-  amount_ttc     NUMERIC(10,2),
-  currency       TEXT NOT NULL DEFAULT 'EUR',
-  status         TEXT NOT NULL,          -- 'in_progress' | 'picked_up' | 'cancelled' | 'other'
-  status_raw     INTEGER,                -- masque de bits BION, pour contrôle
-  ordered_at     TIMESTAMPTZ NOT NULL,   -- dépôt / paiement
-  picked_up_at   TIMESTAMPTZ,            -- récupération, NULL si en cours
-  customer_email TEXT,
-  raw            JSONB,                  -- commande BION brute
-  synced_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  id                  SERIAL PRIMARY KEY,
+  bion_account        TEXT NOT NULL,        -- libellé du compte BION d'origine (2 comptes jusqu'à janvier 2027)
+  bion_order_id       BIGINT NOT NULL,      -- id
+  kind                TEXT NOT NULL,        -- 'rental' | 'overdue_fee' (dépassement : commande séparée, liée par overdueReservation.id)
+  parent_order_id     BIGINT,               -- pour un dépassement, la commande d'origine
+  storage_id          TEXT,                 -- storage.id, relié à storageId dans src/data/locations.ts
+  storage_name        TEXT,                 -- storage.name
+  locker              TEXT,                 -- orderDetails[0].lockerCell.locker.alias ("01" à "11"), NULL si absent
+  size                TEXT,                 -- 'M' (Small) | 'L' (Big) | NULL
+  service_name        TEXT,                 -- orderDetails[0].service.name ("1 day", "4 hours"...)
+  reservation_seconds INTEGER,              -- orderDetails[0].service.additionalInfo.reservationTime
+  amount              NUMERIC(10,2),        -- totalAmount : ce que paie le client (BION n'enregistre pas de TVA)
+  currency            TEXT NOT NULL DEFAULT 'EUR',
+  status              TEXT NOT NULL,        -- 'in_progress' | 'picked_up' | 'cancelled' | 'unknown'
+  status_raw          BIGINT,               -- status de la commande (masque de bits)
+  reservation_status_raw BIGINT,            -- reservations[0].status (masque de bits)
+  ordered_at          TIMESTAMPTZ NOT NULL, -- reservations[0].since (UTC)
+  planned_end_at      TIMESTAMPTZ,          -- fin prévue de la réservation
+  picked_up_at        TIMESTAMPTZ,          -- reservations[0].upTo, seulement quand le bit 18 de reservations[0].status est présent
+  customer_email      TEXT,
+  raw                 JSONB,                -- commande BION brute, sans le code de retrait
+  synced_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (bion_account, bion_order_id)
 );
 CREATE INDEX IF NOT EXISTS idx_orders_ordered_at ON orders (ordered_at);
 ```
 
-Le nom d'un emplacement vient de `src/data/locations.ts` (`storageId` → `area`). Un `storage_id` inconnu s'affiche « Casier <id> ».
+Règles de lecture (vérifiées sur les 1 122 commandes BION au 2026-12-22) :
+- **Annulée** : bit 24 du `status` de la commande. Elle garde un montant : l'exclure du CA et du nombre de commandes.
+- **Récupérée** : bit 18 de `reservations[0].status` ; `upTo` est alors l'heure réelle de clôture. Sans ce bit, `upTo` est la fin prévue. Le bit 20 (79 commandes) n'est pas encore compris : `status = 'unknown'`.
+- `isDelivered` / `deliveredAt` indiquent le **dépôt**, pas la récupération.
+- Pas de « demi-journée » dans BION : 1, 2, 3 ou 4 heures, 1 jour et plus. Afficher `service_name` traduit (« 4 h », « 1 jour »).
+- Les dépassements (`kind = 'overdue_fee'`, souvent 2 €) comptent dans le CA mais pas dans le nombre de commandes ni le panier moyen.
+
+Le nom d'un emplacement vient de `src/data/locations.ts` (`storageId` → `area`). Un `storage_id` inconnu s'affiche avec `storage_name`.
 
 ## API (toutes sous `/api/admin/`, donc protégées)
 
