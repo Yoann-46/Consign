@@ -4,6 +4,7 @@
   ],
   "redirects": [
     { "source": "/business", "destination": "/contact", "permanent": true },
-    { "source": "/fr/business", "destination": "/fr/contact", "permanent": true }
+    { "source": "/fr/business", "destination": "/fr/contact", "permanent": true },
+    { "source": "/admin/stats", "destination": "/admin/occupation", "permanent": true }
   ]
 }
