@@ -2,6 +2,9 @@
   "crons": [
     { "path": "/api/cron/snapshot-lockers", "schedule": "0 19 * * *" }
   ],
+  "rewrites": [
+    { "source": "/api/admin/orders.csv", "destination": "/api/admin/orders-csv" }
+  ],
   "redirects": [
     { "source": "/business", "destination": "/contact", "permanent": true },
     { "source": "/fr/business", "destination": "/fr/contact", "permanent": true },
