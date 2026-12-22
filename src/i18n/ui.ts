@@ -14,7 +14,7 @@ export const defaultLang = 'en';
 export const ui = {
   en: {
     // Meta
-    'meta.title': 'Consign — Paris, hands free.',
+    'meta.title': 'Consign | Luggage Storage in Paris',
     'meta.description': "Luggage storage lockers across Paris, inside self-service laundromats near stations and sights. Open 7am–10pm. Medium locker from €6 for up to 4 hours, pay by card. No app, no booking, no queue.",
 
     // Nav
@@ -184,7 +184,7 @@ export const ui = {
   },
   fr: {
     // Meta
-    'meta.title': 'Consign — Paris, les mains libres.',
+    'meta.title': 'Consign | Consigne à bagages à Paris',
     'meta.description': "Consignes à bagages dans Paris, dans des laveries en libre-service près des gares et des sites touristiques. Ouvert 7h–22h. Casier Moyen dès 6 € jusqu’à 4 h, paiement par carte. Sans appli, sans réservation, sans queue.",
 
     // Nav
