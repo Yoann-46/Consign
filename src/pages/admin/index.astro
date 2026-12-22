@@ -1,15 +1,350 @@
 ---
+// Dashboard des ventes, conforme à docs/maquette-backoffice.html.
+// Données : /api/admin/dashboard (table `orders`, en lecture seule).
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import { openLocations } from '../../data/locations';
+
+const locations = openLocations().map((l) => ({ slug: l.slug, name: l.area.fr, storageId: l.storageId ?? null }));
 ---
 
 <AdminLayout title="Dashboard" active="dashboard">
   <header>
     <div>
       <h1>Ventes des casiers</h1>
-      <p class="sub">Tous les emplacements</p>
+      <p class="sub" id="sub">Chargement…</p>
+    </div>
+    <div class="filters">
+      <div class="seg" id="period" role="group" aria-label="Période">
+        <button type="button" data-d="7" aria-pressed="false">7 j</button>
+        <button type="button" data-d="30" class="on" aria-pressed="true">30 j</button>
+        <button type="button" data-d="90" aria-pressed="false">90 j</button>
+      </div>
+      <select id="loc" aria-label="Emplacement"><option value="">Tous les emplacements</option></select>
     </div>
   </header>
-  <section class="card">
-    <p>Le tableau des ventes n'est pas encore en ligne.</p>
+
+  <p class="card msg" id="error" role="alert" hidden></p>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card msg" id="empty" hidden>
+    <h2>Aucune commande pour l'instant</h2>
+    <p class="n">Les ventes apparaîtront ici dès la première synchronisation des commandes BION.</p>
   </section>
+
+  <div id="content" hidden>
+    <section class="grid">
+      <div class="card">
+        <h2>Chiffre d'affaires par jour</h2>
+        <p class="n">€ TTC, empilé par emplacement</p>
+        <svg id="chart" width="100%" height="240" role="img" aria-label="Chiffre d'affaires par jour"></svg>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="card">
+        <h2>Par emplacement</h2>
+        <p class="n">€ TTC sur la période</p>
+        <div class="bars" id="bars"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="tabhead">
+        <div>
+          <h2>Commandes</h2>
+          <p class="n" id="cnt"></p>
+        </div>
+        <a class="btn" id="csv" href="/api/admin/orders.csv?days=30" download>Exporter en CSV</a>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Heure</th><th>Emplacement</th><th>Taille</th><th class="hide-s">Durée</th><th class="r">Montant</th><th>Statut</th><th>Récupérée à</th><th>E-mail client</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="note">Les e-mails sont masqués ; un clic les affiche. « En cours » : bagage pas encore récupéré.</p>
+    </section>
+  </div>
+
+  <script type="application/json" id="locations" set:html={JSON.stringify(locations)} />
 </AdminLayout>
+
+<style is:global>
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg { display: flex; border: 1.5px solid var(--rule); border-radius: 999px; padding: 3px; background: var(--card); }
+  .seg button { border: 0; background: none; font: 600 13px 'Open Sans', ui-sans-serif, system-ui, Arial, sans-serif; color: var(--soft); padding: 8px 14px; border-radius: 999px; cursor: pointer; min-height: 36px; }
+  .seg button.on { background: var(--ink); color: var(--bg); }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: var(--card); border: 1.5px solid var(--rule); border-radius: 18px; padding: 16px 18px; }
+  .kpi span { display: block; color: var(--faint); font-size: 13px; }
+  .kpi strong { display: block; font-size: clamp(24px, 2.6vw, 32px); font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+  .kpi em { font-style: normal; font-size: 12.5px; font-weight: 700; }
+  .kpi .up { color: #1f8a4c; }
+  .kpi .down { color: var(--coral-d); }
+  .kpi .flat { color: var(--faint); }
+  .kpi:first-child { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .kpi:first-child span { color: light-dark(#c9c7bf, #4a4a47); }
+  .kpi:first-child .up { color: light-dark(#f8f8b0, #1f6b3c); }
+  .kpi:first-child .flat { color: light-dark(#c9c7bf, #4a4a47); }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 12px; margin-bottom: 20px; }
+  .bo-content .card h2 { font-size: 16px; font-weight: 700; margin: 0 0 2px; }
+  .bo-content .card p.n { margin: 0 0 12px; color: var(--faint); font-size: 12.5px; }
+  .bo-content .msg { margin: 0 0 20px; }
+  .bo-content [hidden] { display: none; }
+  #chart { display: block; }
+  #chart text { font-family: inherit; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--soft); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .bars { display: grid; gap: 10px; }
+  .bar { display: grid; grid-template-columns: 110px minmax(0, 1fr) 64px; gap: 10px; align-items: center; font-size: 13px; }
+  .bar .tr { background: var(--warm); border-radius: 6px; height: 14px; overflow: hidden; }
+  .bar .fl { height: 100%; border-radius: 6px; }
+  .bar b { text-align: end; font-weight: 700; }
+  .bo-content td.r, .bo-content th.r { text-align: end; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--warm); }
+  .pill.l { background: light-dark(#fde0e0, #3a2222); color: var(--coral-d); }
+  .st { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--warm); }
+  .st.ok { background: light-dark(#e3f3e8, #1d3325); color: light-dark(#1f6b3c, #8fd6a8); }
+  .st.run { background: var(--yellow); color: #1a1a1a; }
+  .mail { border: 0; background: none; font: inherit; color: var(--soft); cursor: pointer; padding: 4px 0; text-decoration: underline dotted; }
+  .tabhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .bo-content .tabhead p.n { margin: 0; }
+  .btn { display: inline-flex; align-items: center; font-weight: 700; font-size: 13px; border: 1.5px solid var(--ink); color: var(--ink); border-radius: 999px; padding: 8px 14px; min-height: 40px; text-decoration: none; }
+  .note { color: var(--faint); font-size: 12px; margin: 14px 0 0; }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 600px) {
+    .bo-content table { font-size: 13px; }
+    .bo-content .hide-s { display: none; }
+  }
+</style>
+
+<script>
+  interface Totals { revenue: number; orders: number; avgBasket: number }
+  interface Order {
+    orderedAt: string; pickedUpAt: string | null; kind: string; storageId: string; name: string;
+    size: string | null; serviceName: string | null; amount: number | null; status: string; email: string | null;
+  }
+  interface Data {
+    syncedAt: string | null;
+    kpis: Totals & { prev: Totals };
+    daily: { date: string; byStorage: Record<string, number> }[];
+    byStorage: { storageId: string; name: string; revenue: number; orders: number }[];
+    storages: { storageId: string; name: string }[];
+    orders: Order[];
+  }
+  interface Loc { slug: string; name: string; storageId: string | null }
+
+  const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
+  const LOCATIONS: Loc[] = JSON.parse($('locations').textContent!);
+
+  // Couleurs de la maquette, par emplacement ; les storages inconnus prennent la suite.
+  const COLORS: Record<string, string> = {
+    sentier: 'var(--ink)', 'gare-de-l-est': '#f65f5f', montmartre: '#efe87a', 'tour-eiffel': '#cf3b3b',
+    bastille: '#8a8880', mouffetard: '#f3a6a6', 'quartier-latin': '#c9c7bf',
+  };
+  const EXTRA = ['#f65f5f', '#efe87a', '#cf3b3b', '#8a8880', '#f3a6a6', '#c9c7bf'];
+
+  const known = (id: string) => LOCATIONS.find((l) => l.storageId === id);
+  const names = new Map<string, string>(LOCATIONS.filter((l) => l.storageId).map((l) => [l.storageId!, l.name]));
+  const colors = new Map<string, string>(LOCATIONS.filter((l) => l.storageId).map((l) => [l.storageId!, COLORS[l.slug] ?? EXTRA[0]]));
+  const nameOf = (id: string, fallback: string) => known(id)?.name ?? fallback;
+  const colorOf = (id: string) => colors.get(id) ?? '#8a8880';
+
+  const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const eur = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: n < 100 ? 2 : 0 }) + ' €';
+  const tz = 'Europe/Paris';
+  const dm = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { timeZone: tz, day: '2-digit', month: '2-digit' });
+  const hm = (iso: string) => new Date(iso).toLocaleTimeString('fr-FR', { timeZone: tz, hour: '2-digit', minute: '2-digit' });
+  // "2026-12-22" → "22/12"
+  const dayLabel = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const mask = (m: string) => (m.includes('@') ? `${m.slice(0, 2)}•••@${m.split('@')[1]}` : '•••');
+  // "1 day" → "1 jour", "4 hours" → "4 h"
+  const duration = (s: string | null) =>
+    (s ?? '–')
+      .replace(/(\d+)\s*hours?\b/i, '$1 h')
+      .replace(/(\d+)\s*days?\b/i, (_, n) => `${n} ${Number(n) > 1 ? 'jours' : 'jour'}`);
+  const STATUS: Record<string, [string, string]> = {
+    in_progress: ['En cours', 'run'],
+    picked_up: ['Récupérée', 'ok'],
+    cancelled: ['Annulée', ''],
+    unknown: ['À vérifier', ''],
+  };
+
+  let days = 30;
+  let loc = '';
+  let data: Data | null = null;
+  let request = 0;
+
+  function fillLocations(storages: Data['storages']) {
+    for (const s of [...storages].sort((a, b) => a.storageId.localeCompare(b.storageId))) {
+      if (names.has(s.storageId)) continue;
+      colors.set(s.storageId, EXTRA[colors.size % EXTRA.length]);
+      names.set(s.storageId, s.name);
+    }
+    const select = $<HTMLSelectElement>('loc');
+    select.length = 1;
+    for (const [id, name] of names) select.add(new Option(name, id));
+    select.value = loc;
+  }
+
+  function delta(a: number, b: number) {
+    if (!b) return `<em class="${a ? 'up' : 'flat'}">${a ? 'nouveau' : '–'}</em>`;
+    const p = Math.round(((a - b) / b) * 100);
+    return `<em class="${p >= 0 ? 'up' : 'down'}">${p >= 0 ? '+' : ''}${p} % vs période précédente</em>`;
+  }
+
+  function renderKpis(d: Data) {
+    const k = d.kpis;
+    const active = d.byStorage.filter((s) => s.orders > 0).length;
+    const total = Math.max(LOCATIONS.length, active);
+    const cards = [
+      ['Chiffre d’affaires TTC', eur(k.revenue), delta(k.revenue, k.prev.revenue)],
+      ['Commandes', k.orders.toLocaleString('fr-FR'), delta(k.orders, k.prev.orders)],
+      ['Panier moyen', k.orders ? eur(k.avgBasket) : '–', delta(k.avgBasket, k.prev.avgBasket)],
+      ['Casiers actifs', `${active} / ${total}`, '<em class="flat">avec une commande sur la période</em>'],
+    ];
+    $('kpis').innerHTML = cards.map((c) => `<div class="kpi"><span>${c[0]}</span><strong>${c[1]}</strong>${c[2]}</div>`).join('');
+  }
+
+  function renderSub(d: Data) {
+    const where = loc ? (names.get(loc) ?? loc) : 'tous les emplacements';
+    const sync = d.syncedAt ? `synchronisé le ${dm(d.syncedAt)} à ${hm(d.syncedAt)}` : 'jamais synchronisé';
+    $('sub').textContent = `${days} derniers jours · ${where} · ${sync}`;
+  }
+
+  // Graduation "ronde" donnant au plus 5 lignes.
+  function niceStep(max: number) {
+    const raw = max / 5;
+    const pow = 10 ** Math.floor(Math.log10(raw));
+    return ([1, 2, 4, 5, 10].find((m) => m * pow >= raw) ?? 10) * pow;
+  }
+
+  function draw() {
+    if (!data || $('content').hidden) return;
+    const svg = $<SVGSVGElement>('chart');
+    const bd = data.daily;
+    const W = svg.clientWidth || 600, H = 240, pl = 40, pb = 24, pt = 8;
+    const mx = Math.max(20, ...bd.map((b) => Object.values(b.byStorage).reduce((a, c) => a + c, 0)));
+    const step = niceStep(mx);
+    const top = Math.ceil(mx / step) * step;
+    const bw = (W - pl - 8) / bd.length;
+    const y = (v: number) => pt + (H - pt - pb) * (1 - v / top);
+    // Une étiquette de date a besoin d'environ 40 px.
+    const every = Math.max(bd.length > 30 ? 14 : bd.length > 7 ? 5 : 1, Math.ceil(40 / bw));
+    const order = [...names.keys(), ''];
+    let s = '';
+    for (let g = 0; g <= top; g += step)
+      s += `<line x1="${pl}" x2="${W - 4}" y1="${y(g)}" y2="${y(g)}" stroke="var(--rule)"/><text x="${pl - 6}" y="${y(g) + 4}" text-anchor="end" font-size="11" fill="var(--faint)">${g}</text>`;
+    bd.forEach((b, i) => {
+      let acc = 0;
+      const x = pl + i * bw + bw * 0.15, w = Math.max(1, bw * 0.7);
+      for (const id of order) {
+        const v = b.byStorage[id];
+        if (!v) continue;
+        s += `<rect x="${x}" y="${y(acc + v)}" width="${w}" height="${y(acc) - y(acc + v)}" fill="${colorOf(id)}"><title>${dayLabel(b.date)} · ${esc(names.get(id) ?? 'Inconnu')} : ${eur(v)}</title></rect>`;
+        acc += v;
+      }
+      const last = i === bd.length - 1;
+      if (last || (i % every === 0 && bd.length - 1 - i >= every / 2))
+        s += `<text x="${x + w / 2}" y="${H - 6}" text-anchor="${last ? 'end' : 'middle'}" font-size="11" fill="var(--faint)">${dayLabel(b.date)}</text>`;
+    });
+    svg.innerHTML = s;
+  }
+
+  function renderBars(d: Data) {
+    // Les emplacements sans vente restent visibles, à zéro.
+    const rows = d.byStorage.map((s) => ({ id: s.storageId, name: nameOf(s.storageId, s.name), revenue: s.revenue }));
+    for (const [id, name] of names) if ((!loc || loc === id) && !rows.some((r) => r.id === id)) rows.push({ id, name, revenue: 0 });
+    rows.sort((a, b) => b.revenue - a.revenue);
+    const max = Math.max(1, ...rows.map((r) => r.revenue));
+    $('bars').innerHTML = rows
+      .map((r) => `<div class="bar"><span>${esc(r.name)}</span><div class="tr"><div class="fl" style="width:${(r.revenue / max) * 100}%;background:${colorOf(r.id)}"></div></div><b>${eur(r.revenue)}</b></div>`)
+      .join('');
+    $('legend').innerHTML = rows.map((r) => `<span><i style="background:${colorOf(r.id)}"></i>${esc(r.name)}</span>`).join('');
+  }
+
+  function renderTable(d: Data) {
+    const n = d.kpis.orders;
+    const capped = d.orders.length >= 200 ? ' · 200 dernières lignes affichées, tout est dans le CSV' : '';
+    $('cnt').textContent = `${n} commande${n > 1 ? 's' : ''} sur la période${capped}`;
+    // Les e-mails complets restent en mémoire : la page ne contient que la version masquée.
+    $('rows').innerHTML = d.orders.length
+      ? d.orders
+          .map((o, i) => {
+            const [label, cls] = STATUS[o.status] ?? STATUS.unknown;
+            const size = o.size === 'L' ? '<span class="pill l">Grand</span>' : o.size === 'M' ? '<span class="pill">Moyen</span>' : '–';
+            const back = o.pickedUpAt ? `${dm(o.pickedUpAt) === dm(o.orderedAt) ? '' : dm(o.pickedUpAt) + ' '}${hm(o.pickedUpAt)}` : '–';
+            const mail = o.email ? `<button type="button" class="mail" data-i="${i}" aria-pressed="false">${esc(mask(o.email))}</button>` : '–';
+            const length = o.kind === 'overdue_fee' ? 'Dépassement' : esc(duration(o.serviceName));
+            return `<tr><td>${dm(o.orderedAt)}</td><td>${hm(o.orderedAt)}</td><td>${esc(nameOf(o.storageId, o.name))}</td><td>${size}</td><td class="hide-s">${length}</td><td class="r"><b>${o.amount == null ? '–' : eur(o.amount)}</b></td><td><span class="st ${cls}">${label}</span></td><td>${back}</td><td>${mail}</td></tr>`;
+          })
+          .join('')
+      : '<tr><td colspan="9">Aucune commande sur la période.</td></tr>';
+  }
+
+  async function load() {
+    const current = ++request;
+    const query = new URLSearchParams({ days: String(days) });
+    if (loc) query.set('location', loc);
+    $<HTMLAnchorElement>('csv').href = `/api/admin/orders.csv?${query}`;
+    try {
+      const res = await fetch(`/api/admin/dashboard?${query}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`erreur ${res.status}`);
+      const d: Data = await res.json();
+      if (current !== request) return; // une demande plus récente est en route
+      data = d;
+      $('error').hidden = true;
+      fillLocations(d.storages);
+      renderSub(d);
+      renderKpis(d);
+      // syncedAt est nul seulement quand la table est vide.
+      $('empty').hidden = d.syncedAt !== null;
+      $('content').hidden = d.syncedAt === null;
+      if (d.syncedAt === null) return;
+      renderBars(d);
+      renderTable(d);
+      draw();
+    } catch (err) {
+      if (current !== request) return;
+      data = null;
+      $('sub').textContent = '';
+      $('kpis').innerHTML = '';
+      $('empty').hidden = true;
+      $('content').hidden = true;
+      $('error').hidden = false;
+      $('error').textContent = `Impossible de charger les ventes (${err instanceof Error ? err.message : 'erreur inconnue'}).`;
+    }
+  }
+
+  new ResizeObserver(draw).observe($('chart'));
+
+  $('period').addEventListener('click', (e) => {
+    const button = (e.target as Element).closest('button');
+    if (!button) return;
+    days = Number(button.dataset.d);
+    for (const b of $('period').querySelectorAll('button')) {
+      b.classList.toggle('on', b === button);
+      b.setAttribute('aria-pressed', String(b === button));
+    }
+    load();
+  });
+  $<HTMLSelectElement>('loc').addEventListener('change', (e) => {
+    loc = (e.target as HTMLSelectElement).value;
+    load();
+  });
+  $('rows').addEventListener('click', (e) => {
+    const button = (e.target as Element).closest<HTMLButtonElement>('.mail');
+    const email = button && data?.orders[Number(button.dataset.i)]?.email;
+    if (!button || !email) return;
+    const show = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(show));
+    button.textContent = show ? email : mask(email);
+  });
+
+  fillLocations([]);
+  load();
+</script>
