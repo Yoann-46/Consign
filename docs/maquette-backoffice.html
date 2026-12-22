@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette back-office Consign</title>
+<meta name="claude:search" content="Maquette du back-office Consign : un dashboard des ventes des consignes à bagages, avec indicateurs, graphe du chiffre d'affaires par jour et par emplacement, bandeau des dernières commandes et tableau détaillé. Menu latéral vers Prospection et Occupation. Style crème, encre et corail, police Open Sans.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafaf7,#141413);--warm:light-dark(#f3f1ea,#1f1e1c);--card:light-dark(#fff,#1b1a19);--ink:light-dark(#1a1a1a,#f3f1ea);--soft:light-dark(#4a4a47,#c9c7bf);--faint:light-dark(#6b6a64,#9d9b93);--rule:light-dark(#e5e3da,#2e2d2a);--coral:#f65f5f;--coral-d:light-dark(#cf3b3b,#ff8a8a);--yellow:#f8f8b0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Open Sans',ui-sans-serif,system-ui,Arial,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+aside{background:#1a1a1a;color:#fafaf7;padding:24px 16px;display:flex;flex-direction:column;gap:4px}
+.logo{font-weight:700;letter-spacing:-.045em;font-size:1.6rem;line-height:1;margin:0 8px 28px}.logo b{color:var(--coral)}
+aside a{color:#c9c7bf;text-decoration:none;padding:10px 12px;border-radius:10px;font-weight:600;display:flex;justify-content:space-between}
+aside a.on{background:#2b2a28;color:#fff}aside a.on::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--coral);align-self:center}
+aside small{margin-top:auto;color:#8a8880;font-size:12px;padding:0 12px}
+main{padding:28px clamp(16px,3vw,40px) 48px;max-width:1240px;width:100%}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;margin-bottom:20px}
+h1{font-weight:800;letter-spacing:-.03em;font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:0}
+.sub{color:var(--faint);margin:6px 0 0;font-size:13px}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:flex;border:1.5px solid var(--rule);border-radius:999px;padding:3px;background:var(--card)}
+.seg button{border:0;background:none;font:600 13px inherit;font-family:inherit;color:var(--soft);padding:8px 14px;border-radius:999px;cursor:pointer;min-height:36px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+select{font:600 14px inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--rule);border-radius:999px;padding:8px 14px;min-height:42px}
+button:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.ticker{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 12px;margin:0 0 20px}
+.tk{flex:none;scroll-snap-align:start;background:var(--card);border:1.5px solid var(--rule);border-radius:14px;padding:10px 14px;display:grid;grid-template-columns:auto auto;gap:0 14px;font-size:13px}
+.tk .amt{font-weight:800;font-size:17px;letter-spacing:-.02em}.tk .t{color:var(--faint);text-align:end}
+.tk .where{color:var(--soft)}.tk .new{color:var(--coral-d);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--card);border:1.5px solid var(--rule);border-radius:18px;padding:16px 18px}
+.kpi span{display:block;color:var(--faint);font-size:13px}.kpi strong{display:block;font-size:clamp(24px,2.6vw,32px);font-weight:800;letter-spacing:-.03em;line-height:1.15}
+.kpi em{font-style:normal;font-size:12.5px;font-weight:700}.up{color:#1f8a4c}.down{color:var(--coral-d)}
+.kpi:first-child{background:var(--ink);color:var(--bg);border-color:var(--ink)}.kpi:first-child span{color:light-dark(#c9c7bf,#4a4a47)}.kpi:first-child .up{color:var(--yellow)}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;margin-bottom:20px}
+.card{background:var(--card);border:1.5px solid var(--rule);border-radius:18px;padding:18px}
+.card h2{font-size:16px;font-weight:700;margin:0 0 2px}.card p.n{margin:0 0 12px;color:var(--faint);font-size:12.5px}
+svg text{font-family:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--soft);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.bars{display:grid;gap:10px}.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13px}
+.bar .tr{background:var(--warm);border-radius:6px;height:14px;overflow:hidden}.bar .fl{height:100%;border-radius:6px}.bar b{text-align:end;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:start;color:var(--faint);font-weight:600;font-size:12px;padding:8px 10px;border-bottom:1.5px solid var(--rule)}
+td{padding:10px;border-bottom:1px solid var(--rule)}td.r,th.r{text-align:end}tbody tr:hover{background:var(--warm)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--warm)}
+.pill.l{background:light-dark(#fde0e0,#3a2222);color:var(--coral-d)}
+.st{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}.st.ok{background:light-dark(#e3f3e8,#1d3325);color:light-dark(#1f6b3c,#8fd6a8)}.st.run{background:var(--yellow);color:#1a1a1a}
+.mail{border:0;background:none;font:inherit;color:var(--soft);cursor:pointer;padding:4px 0;text-decoration:underline dotted}
+.tabhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.btn{font:700 13px inherit;font-family:inherit;border:1.5px solid var(--ink);background:none;color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+.note{color:var(--faint);font-size:12px;margin:14px 0 0}
+.scroll{overflow-x:auto}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px}.logo{margin:0 16px 0 4px;font-size:1.3rem}aside small{display:none}.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.hide-s{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="logo">Consign<b>.</b></div>
+  <a href="#" class="on">Dashboard</a>
+  <a href="#">Prospection</a>
+  <a href="#">Occupation</a>
+  <small>Back-office · accès protégé</small>
+</aside>
+<main>
+  <header>
+    <div>
+      <h1 id="title">Ventes des casiers</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="filters">
+      <div class="seg" id="period"><button data-d="7">7 j</button><button data-d="30" class="on">30 j</button><button data-d="90">90 j</button></div>
+      <select id="loc" aria-label="Emplacement"><option value="">Tous les emplacements</option></select>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid">
+    <div class="card">
+      <h2 id="c1t">Chiffre d'affaires par jour</h2>
+      <p class="n">€ TTC, empilé par emplacement</p>
+      <svg id="chart" width="100%" height="240" role="img" aria-label="Chiffre d'affaires par jour"></svg>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="card">
+      <h2>Par emplacement</h2>
+      <p class="n">€ TTC sur la période</p>
+      <div class="bars" id="bars"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="tabhead"><div><h2>Commandes</h2><p class="n" id="cnt" style="margin:0"></p></div><button class="btn" id="csv">Exporter en CSV</button></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Date</th><th>Heure</th><th>Emplacement</th><th>Taille</th><th class="hide-s">Formule</th><th class="r">Montant</th><th>Statut</th><th>Récupérée à</th><th>E-mail client</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p class="note">Données fictives pour la maquette. Les e-mails sont masqués ; un clic les affiche. « En cours » : bagage pas encore récupéré.</p>
+  </section>
+</main>
+</div>
+<script>
+{
+const LOCS=[['sentier','Sentier','#1a1a1a',1.6],['gare-de-l-est','Gare de l’Est','#f65f5f',1.2],['montmartre','Montmartre','#efe87a',1],['tour-eiffel','Tour Eiffel','#cf3b3b',1.1],['bastille','Bastille','#8a8880',.7],['mouffetard','Mouffetard','#f3a6a6',.6],['quartier-latin','Quartier latin','#c9c7bf',.5]];
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const names=['emma','lucas','sofia','jdoe','mia','noah','li.wei','anna','tom','sara','yuki','marco','chloe','ben'];
+const doms=['gmail.com','outlook.com','yahoo.fr','icloud.com','hotmail.com'];
+const today=new Date();today.setHours(0,0,0,0);
+const orders=[];
+for(let d=89;d>=0;d--){const day=new Date(today);day.setDate(day.getDate()-d);
+  LOCS.forEach(([slug,,,w],li)=>{const open=slug==='sentier'||d<5;if(!open)return;const n=Math.floor(rnd()*4*w+(d<5?1:0));
+    for(let k=0;k<n;k++){const big=rnd()<.4,half=rnd()<.45,amt=big?(half?9:14):(half?6:11);const t=new Date(day);t.setHours(7+Math.floor(rnd()*15),Math.floor(rnd()*60));
+      orders.push({t,slug,li,size:big?'Grand':'Moyen',f:half?'Demi-journée':'Journée',amt,back:null,mail:names[Math.floor(rnd()*names.length)]+Math.floor(rnd()*90)+'@'+doms[Math.floor(rnd()*doms.length)]});}});}
+orders.forEach(o=>{const h=o.f==='Demi-journée'?1+rnd()*3:3+rnd()*30;const b=new Date(o.t.getTime()+h*36e5);o.back=b<new Date()&&rnd()>.03?b:null});
+orders.sort((a,b)=>b.t-a.t);
+const $=id=>document.getElementById(id);
+const eur=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:n<100?2:0})+' €';
+const hm=t=>t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const dm=t=>t.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+const mask=m=>m.slice(0,2)+'•••@'+m.split('@')[1];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let days=30,loc='';
+$('loc').innerHTML+=LOCS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');
+function sel(){const from=new Date(today);from.setDate(from.getDate()-days+1);const prev=new Date(from);prev.setDate(prev.getDate()-days);
+  const f=o=>!loc||o.slug===loc;return{cur:orders.filter(o=>o.t>=from&&f(o)),prv:orders.filter(o=>o.t>=prev&&o.t<from&&f(o)),from}}
+function delta(a,b){if(!b)return'<em class="up">nouveau</em>';const p=Math.round((a-b)/b*100);return`<em class="${p>=0?'up':'down'}">${p>=0?'+':''}${p} % vs période précédente</em>`}
+function render(){
+  const {cur,prv,from}=sel();const sum=a=>a.reduce((s,o)=>s+o.amt,0);
+  const ca=sum(cur),cap=sum(prv),n=cur.length,np=prv.length,avg=n?ca/n:0,avgp=np?cap/np:0;
+  const L=loc?LOCS.find(l=>l[0]===loc)[1]:'les 7 emplacements';
+  $('sub').textContent=`${days} derniers jours · ${L} · mis à jour il y a 12 min`;
+  $('kpis').innerHTML=[['Chiffre d’affaires TTC',eur(ca),delta(ca,cap)],['Commandes',n,delta(n,np)],['Panier moyen',eur(Math.round(avg*100)/100),delta(avg,avgp)],['Casiers actifs',loc?'1 / 7':'7 / 7','<em class="up">6 ouverts le 18 déc.</em>']].map(k=>`<div class="kpi"><span>${k[0]}</span><strong>${k[1]}</strong>${k[2]}</div>`).join('');
+  // per-day stacked data
+  const byDay=[];for(let i=0;i<days;i++){const d=new Date(from);d.setDate(d.getDate()+i);byDay.push({d,v:LOCS.map(()=>0)})}
+  cur.forEach(o=>{const i=Math.floor((new Date(o.t).setHours(0,0,0,0)-from)/864e5);if(byDay[i])byDay[i].v[o.li]+=o.amt});
+  window._bd=byDay;draw();
+  const tot=LOCS.map((l,i)=>[l,cur.filter(o=>o.li===i).reduce((s,o)=>s+o.amt,0)]).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...tot.map(t=>t[1]));
+  $('bars').innerHTML=tot.map(([l,v])=>`<div class="bar"><span>${l[1]}</span><div class="tr"><div class="fl" style="width:${v/mx*100}%;background:${l[2]}"></div></div><b>${eur(v)}</b></div>`).join('');
+  $('legend').innerHTML=LOCS.filter(l=>!loc||l[0]===loc).map(l=>`<span><i style="background:${l[2]}"></i>${l[1]}</span>`).join('');
+  $('cnt').textContent=`${n} commandes sur la période`;
+  $('rows').innerHTML=cur.slice(0,40).map(o=>`<tr><td>${dm(o.t)}</td><td>${hm(o.t)}</td><td>${esc(LOCS[o.li][1])}</td><td><span class="pill ${o.size==='Grand'?'l':''}">${o.size}</span></td><td class="hide-s">${o.f}</td><td class="r"><b>${eur(o.amt)}</b></td><td><span class="st ${o.back?'ok':'run'}">${o.back?'Récupérée':'En cours'}</span></td><td>${o.back?(o.back.toDateString()===o.t.toDateString()?'':dm(o.back)+' ')+hm(o.back):'–'}</td><td><button class="mail" data-m="${esc(o.mail)}">${esc(mask(o.mail))}</button></td></tr>`).join('');
+}
+const svg=$('chart');
+function draw(){const bd=window._bd;if(!bd)return;const W=svg.clientWidth||600,H=240,pl=40,pb=24,pt=8;const tots=bd.map(b=>b.v.reduce((a,c)=>a+c,0));const mx=Math.max(20,...tots);const step=mx>200?100:mx>80?40:20;const top=Math.ceil(mx/step)*step;
+  const bw=(W-pl-8)/bd.length,y=v=>pt+(H-pt-pb)*(1-v/top);let s='';
+  for(let g=0;g<=top;g+=step)s+=`<line x1="${pl}" x2="${W-4}" y1="${y(g)}" y2="${y(g)}" stroke="var(--rule)"/><text x="${pl-6}" y="${y(g)+4}" text-anchor="end" font-size="11" fill="var(--faint)">${g}</text>`;
+  bd.forEach((b,i)=>{let acc=0;const x=pl+i*bw+bw*.15,w=Math.max(1,bw*.7);b.v.forEach((v,li)=>{if(!v)return;s+=`<rect x="${x}" y="${y(acc+v)}" width="${w}" height="${y(acc)-y(acc+v)}" fill="${LOCS[li][2]}"><title>${dm(b.d)} · ${LOCS[li][1]} : ${v} €</title></rect>`;acc+=v});
+    const every=bd.length>30?14:bd.length>7?5:1;if(i%every===0||i===bd.length-1)s+=`<text x="${x+w/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--faint)">${dm(b.d)}</text>`});
+  svg.innerHTML=s}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+$('period').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;days=+b.dataset.d;[...$('period').children].forEach(c=>c.classList.toggle('on',c===b));render()});
+$('loc').addEventListener('change',e=>{loc=e.target.value;render()});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('.mail');if(b)b.textContent=b.textContent.includes('•')?b.dataset.m:mask(b.dataset.m)});
+$('csv').addEventListener('click',()=>{$('csv').textContent='Export prévu dans l’outil';});
+render();
+}
+</script>
+</body>
+</html>
