@@ -11,11 +11,11 @@ import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 // Noms des emplacements, à tenir à jour avec storageId et ordersStorageId dans src/data/locations.ts
 // (recopiés ici car les fonctions de api/ restent autonomes).
 const STORAGES: Record<string, { slug: string; name: string }> = {
-  '370': { slug: 'sentier', name: 'Sentier' },
-  '646': { slug: 'gare-de-l-est', name: 'Gare de l’Est' },
-  '662': { slug: 'montmartre', name: 'Montmartre' },
-  '648': { slug: 'mouffetard', name: 'Mouffetard' },
-  '645': { slug: 'quartier-latin', name: 'Quartier latin' },
+  '370': { slug: 'sentier', name: 'Cléry' },
+  '646': { slug: 'gare-de-l-est', name: 'Château-Landon' },
+  '662': { slug: 'montmartre', name: 'Rochechouart' },
+  '648': { slug: 'mouffetard', name: 'Ortolan' },
+  '645': { slug: 'quartier-latin', name: 'Claude-Bernard' },
 };
 
 interface VercelRequest {
