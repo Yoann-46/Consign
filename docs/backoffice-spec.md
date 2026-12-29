@@ -5,7 +5,7 @@ Contexte BION : [`docs/bion-et-avis-google.md`](bion-et-avis-google.md).
 
 ## Ce qu'on construit
 
-Un back-office sous `/admin`, protégé par le mot de passe existant (`middleware.ts`, Basic Auth), en français, aux couleurs de la charte (`docs/charte-graphique.md`, tokens de `src/styles/global.css`), en `noindex`.
+Un back-office sous `/admin`, protégé par le mot de passe existant (`middleware.ts`, page de connexion `/admin/login` et cookie de session), en français, aux couleurs de la charte (`docs/charte-graphique.md`, tokens de `src/styles/global.css`), en `noindex`.
 
 Menu latéral (encre, logo « Consign. ») avec trois entrées :
 
