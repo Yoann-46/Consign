@@ -23,12 +23,12 @@ const known = Astro.props.locations.filter((l) => l.storageId);
   .bo-content .lk { margin-bottom: 20px; padding: 14px 18px; }
   .lk-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; margin-bottom: 8px; }
   .bo-content .lk-head p.n { margin: 0; }
-  .lk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
-  .lk-item { border: 1.5px solid var(--rule); border-radius: 10px; padding: 7px 10px 8px; }
+  .lk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 184px), 1fr)); gap: 8px; }
+  .lk-item { border: 1.5px solid var(--rule); border-radius: 10px; padding: 7px 8px 8px; }
   .lk-item.bad { border-color: var(--coral); }
   .lk-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .lk-top b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lk-top .st { flex: none; font-size: 10.5px; padding: 1px 7px; }
+  .lk-top b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lk-top .st { flex: none; font-size: 10px; padding: 1px 6px; }
   .st.off { background: light-dark(#fde0e0, #3a2222); color: var(--coral-d); }
   .lk-days { display: flex; gap: 2px; height: 10px; margin-top: 6px; }
   .lk-days i { flex: 1; display: flex; align-items: end; background: var(--warm); border-radius: 2px; overflow: hidden; }
