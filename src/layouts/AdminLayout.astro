@@ -44,7 +44,9 @@ const NAV = [
             </a>
           ))}
         </nav>
-        <small>Back-office · accès protégé</small>
+        <form class="bo-logout" method="post" action="/api/login?logout=1">
+          <button type="submit">Se déconnecter</button>
+        </form>
       </aside>
       <main class={full ? 'bo-full' : 'bo-content'}><slot /></main>
     </div>
@@ -84,7 +86,10 @@ const NAV = [
   .bo-side a.on { background: #2b2a28; color: #fff; }
   .bo-side a.on::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--coral); align-self: center; }
   .bo-side a:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
-  .bo-side small { margin-top: auto; color: #8a8880; font-size: 12px; padding: 0 12px; }
+  .bo-logout { margin: auto 0 0; }
+  .bo-logout button { border: 0; background: none; color: #8a8880; font: 600 12px 'Open Sans', ui-sans-serif, system-ui, Arial, sans-serif; padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+  .bo-logout button:hover { color: #fff; }
+  .bo-logout button:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
 
   .bo-content { padding: 28px clamp(16px, 3vw, 40px) 48px; max-width: 1240px; width: 100%; min-width: 0; }
   .bo-content, .bo-content * { box-sizing: border-box; min-width: 0; }
@@ -105,7 +110,7 @@ const NAV = [
     .bo-side { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px 16px; }
     .bo-side nav { flex-direction: row; flex-wrap: wrap; }
     .bo-logo { margin: 0 16px 0 4px; font-size: 1.3rem; }
-    .bo-side small { display: none; }
+    .bo-logout { margin: 0 0 0 auto; }
   }
   @media (max-width: 800px) {
     .bo-app.is-full { height: auto; min-height: 100dvh; }
