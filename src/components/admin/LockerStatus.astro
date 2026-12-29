@@ -20,21 +20,21 @@ const known = Astro.props.locations.filter((l) => l.storageId);
 </section>
 
 <style is:global>
-  .bo-content .lk { margin-bottom: 20px; }
-  .lk-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
-  .lk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-  .lk-item { border: 1.5px solid var(--rule); border-radius: 14px; padding: 12px 14px; }
+  .bo-content .lk { margin-bottom: 20px; padding: 14px 18px; }
+  .lk-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; margin-bottom: 8px; }
+  .bo-content .lk-head p.n { margin: 0; }
+  .lk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 184px), 1fr)); gap: 8px; }
+  .lk-item { border: 1.5px solid var(--rule); border-radius: 10px; padding: 7px 8px 8px; }
   .lk-item.bad { border-color: var(--coral); }
-  .lk-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .lk-top b { overflow-wrap: anywhere; }
+  .lk-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .lk-top b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lk-top .st { flex: none; font-size: 10px; padding: 1px 6px; }
   .st.off { background: light-dark(#fde0e0, #3a2222); color: var(--coral-d); }
-  .lk-info { margin: 6px 0 10px; font-size: 12.5px; color: var(--soft); }
-  .lk-days { display: flex; gap: 3px; height: 28px; }
-  .lk-days i { flex: 1; display: flex; align-items: end; background: var(--warm); border-radius: 3px; overflow: hidden; }
+  .lk-days { display: flex; gap: 2px; height: 10px; margin-top: 6px; }
+  .lk-days i { flex: 1; display: flex; align-items: end; background: var(--warm); border-radius: 2px; overflow: hidden; }
   .lk-days i::before { content: ''; width: 100%; height: var(--v); background: light-dark(#1f8a4c, #5fbf85); }
-  .lk-up { margin: 5px 0 0; font-size: 12px; color: var(--faint); }
-  .lk details { margin-top: 12px; }
-  .lk summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--soft); padding: 6px 0; }
+  .lk details { margin-top: 6px; }
+  .lk summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--soft); padding: 4px 0; }
   .lk details[open] summary { margin-bottom: 6px; }
 </style>
 
@@ -59,9 +59,9 @@ const known = Astro.props.locations.filter((l) => l.storageId);
   function card(l: Locker, name: string, inService: boolean) {
     const stale = Date.now() - Date.parse(l.syncedAt) > STALE_MS;
     const faults = [
-      l.posOk === false && 'paiement',
-      l.scannerOk === false && 'scanner',
-      l.kioskOk === false && 'écran',
+      l.posOk === false && 'Paiement',
+      l.scannerOk === false && 'Scanner',
+      l.kioskOk === false && 'Écran',
     ].filter(Boolean);
     let badge = 'En ligne', cls = 'ok', info = 'Paiement, scanner et écran OK';
     if (stale) {
@@ -71,7 +71,7 @@ const known = Astro.props.locations.filter((l) => l.storageId);
       [badge, cls] = ['Hors ligne', inService ? 'off' : ''];
       info = l.lastOnlineAt ? `Vu en ligne le ${when(l.lastOnlineAt)}` : 'Dernière connexion inconnue';
     } else if (faults.length) {
-      [badge, cls] = ['En panne', 'off'];
+      [badge, cls] = [faults.length > 1 ? 'En panne' : `${faults[0]} KO`, 'off'];
       info = `À vérifier : ${faults.join(', ')}`;
     } else if (l.operationalMode && l.operationalMode !== 'fully_functional') {
       [badge, cls] = ['Limité', 'run'];
@@ -83,7 +83,9 @@ const known = Astro.props.locations.filter((l) => l.storageId);
       .map((d) => `<i style="--v:${Math.max(0, Math.min(100, d.pct))}%" title="24 h à partir du ${when(d.at)} : ${d.pct} %"></i>`)
       .join('');
     const up = l.uptime7d == null ? '' : `${l.uptime7d.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % en ligne sur 7 jours`;
-    return `<div class="lk-item${cls === 'off' ? ' bad' : ''}"><div class="lk-top"><b>${esc(name)}</b><span class="st ${cls}">${badge}</span></div><p class="lk-info">${info}</p><div class="lk-days" role="img" aria-label="${up || 'Pas de données sur 7 jours'}">${days}</div><p class="lk-up">${up}</p></div>`;
+    // Le détail reste au survol, pour garder des cartes compactes.
+    const detail = [name, info, up].filter(Boolean).join(' · ');
+    return `<div class="lk-item${cls === 'off' ? ' bad' : ''}" title="${esc(detail)}"><div class="lk-top"><b>${esc(name)}</b><span class="st ${cls}">${badge}</span></div><div class="lk-days" role="img" aria-label="${esc(`${info}. ${up || 'Pas de données sur 7 jours'}`)}">${days}</div></div>`;
   }
 
   async function load() {
@@ -95,7 +97,7 @@ const known = Astro.props.locations.filter((l) => l.storageId);
       const main = known.flatMap((k) => lockers.filter((l) => l.storageId === k.storageId).map((l) => ({ l, name: k.name })));
       const rest = lockers.filter((l) => !known.some((k) => k.storageId === l.storageId));
       el('lk-main').innerHTML = main.map((m) => card(m.l, m.name, true)).join('');
-      el('lk-rest').innerHTML = rest.map((l) => card(l, l.name ?? `Locker ${l.storageId}`, false)).join('');
+      el('lk-rest').innerHTML = rest.map((l) => card(l, l.name?.replace(/^Consign (?=Luggage)/, '') ?? `Locker ${l.storageId}`, false)).join('');
       el('lk-more').hidden = !rest.length;
       el('lk-more').querySelector('summary')!.textContent = `${rest.length} autre${rest.length > 1 ? 's' : ''} locker${rest.length > 1 ? 's' : ''} sans emplacement attribué`;
       if (!lockers.length) {
