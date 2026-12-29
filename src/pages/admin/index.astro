@@ -2,6 +2,7 @@
 // Dashboard des ventes, conforme à docs/maquette-backoffice.html.
 // Données : /api/admin/dashboard (table `orders`, en lecture seule).
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import LockerStatus from '../../components/admin/LockerStatus.astro';
 import { openLocations } from '../../data/locations';
 
 // Noms du back-office : la rue, comme Yoann les appelle (le site public garde les quartiers).
@@ -36,6 +37,8 @@ const locations = openLocations().map((l) => ({ slug: l.slug, name: NAMES[l.slug
   <p class="card msg" id="error" role="alert" hidden></p>
 
   <section class="kpis" id="kpis"></section>
+
+  <LockerStatus locations={locations} />
 
   <section class="card msg" id="empty" hidden>
     <h2>Aucune commande pour l'instant</h2>
