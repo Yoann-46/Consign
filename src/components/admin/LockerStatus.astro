@@ -1,0 +1,116 @@
+---
+// État des lockers, comme BION > Monitoring. Données : /api/admin/lockers-status.
+// Indépendant des filtres de période et d'emplacement du Dashboard.
+interface Props {
+  locations: { name: string; storageId: string | null }[];
+}
+const known = Astro.props.locations.filter((l) => l.storageId);
+---
+
+<section class="card lk" id="lk" data-known={JSON.stringify(known)}>
+  <div class="lk-head">
+    <h2>État des lockers</h2>
+    <p class="n" id="lk-sub">Chargement…</p>
+  </div>
+  <div class="lk-grid" id="lk-main"></div>
+  <details id="lk-more" hidden>
+    <summary></summary>
+    <div class="lk-grid" id="lk-rest"></div>
+  </details>
+</section>
+
+<style is:global>
+  .bo-content .lk { margin-bottom: 20px; }
+  .lk-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
+  .lk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .lk-item { border: 1.5px solid var(--rule); border-radius: 14px; padding: 12px 14px; }
+  .lk-item.bad { border-color: var(--coral); }
+  .lk-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .lk-top b { overflow-wrap: anywhere; }
+  .st.off { background: light-dark(#fde0e0, #3a2222); color: var(--coral-d); }
+  .lk-info { margin: 6px 0 10px; font-size: 12.5px; color: var(--soft); }
+  .lk-days { display: flex; gap: 3px; height: 28px; }
+  .lk-days i { flex: 1; display: flex; align-items: end; background: var(--warm); border-radius: 3px; overflow: hidden; }
+  .lk-days i::before { content: ''; width: 100%; height: var(--v); background: light-dark(#1f8a4c, #5fbf85); }
+  .lk-up { margin: 5px 0 0; font-size: 12px; color: var(--faint); }
+  .lk details { margin-top: 12px; }
+  .lk summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--soft); padding: 6px 0; }
+  .lk details[open] summary { margin-bottom: 6px; }
+</style>
+
+<script>
+  interface Locker {
+    storageId: string; name: string | null; online: boolean; lastOnlineAt: string | null;
+    posOk: boolean | null; scannerOk: boolean | null; kioskOk: boolean | null; operationalMode: string | null;
+    uptime7d: number | null; uptimeDays: { at: string; pct: number }[]; syncedAt: string;
+  }
+  // Relevé toutes les 15 min : au-delà de 45 min, l'état affiché n'est plus fiable.
+  const STALE_MS = 45 * 60_000;
+
+  const el = (id: string) => document.getElementById(id)!;
+  const root = el('lk');
+  const known: { name: string; storageId: string }[] = JSON.parse(root.dataset.known!);
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', ...o });
+  const day = fmt({ day: 'numeric', month: 'short' });
+  const hour = fmt({ hour: '2-digit', minute: '2-digit' });
+  const when = (iso: string) => `${day.format(new Date(iso))} à ${hour.format(new Date(iso))}`;
+
+  function card(l: Locker, name: string, inService: boolean) {
+    const stale = Date.now() - Date.parse(l.syncedAt) > STALE_MS;
+    const faults = [
+      l.posOk === false && 'paiement',
+      l.scannerOk === false && 'scanner',
+      l.kioskOk === false && 'écran',
+    ].filter(Boolean);
+    let badge = 'En ligne', cls = 'ok', info = 'Paiement, scanner et écran OK';
+    if (stale) {
+      [badge, cls] = ['Inconnu', ''];
+      info = `Dernier relevé le ${when(l.syncedAt)}`;
+    } else if (!l.online) {
+      [badge, cls] = ['Hors ligne', inService ? 'off' : ''];
+      info = l.lastOnlineAt ? `Vu en ligne le ${when(l.lastOnlineAt)}` : 'Dernière connexion inconnue';
+    } else if (faults.length) {
+      [badge, cls] = ['En panne', 'off'];
+      info = `À vérifier : ${faults.join(', ')}`;
+    } else if (l.operationalMode && l.operationalMode !== 'fully_functional') {
+      [badge, cls] = ['Limité', 'run'];
+      info = 'Bion ne le signale pas pleinement fonctionnel';
+    } else if (l.posOk == null || l.scannerOk == null || l.kioskOk == null) {
+      info = 'État des équipements incomplet';
+    }
+    const days = l.uptimeDays
+      .map((d) => `<i style="--v:${Math.max(0, Math.min(100, d.pct))}%" title="24 h à partir du ${when(d.at)} : ${d.pct} %"></i>`)
+      .join('');
+    const up = l.uptime7d == null ? '' : `${l.uptime7d.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % en ligne sur 7 jours`;
+    return `<div class="lk-item${cls === 'off' ? ' bad' : ''}"><div class="lk-top"><b>${esc(name)}</b><span class="st ${cls}">${badge}</span></div><p class="lk-info">${info}</p><div class="lk-days" role="img" aria-label="${up || 'Pas de données sur 7 jours'}">${days}</div><p class="lk-up">${up}</p></div>`;
+  }
+
+  async function load() {
+    const sub = el('lk-sub');
+    try {
+      const res = await fetch('/api/admin/lockers-status', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`erreur ${res.status}`);
+      const lockers: Locker[] = (await res.json()).lockers;
+      const main = known.flatMap((k) => lockers.filter((l) => l.storageId === k.storageId).map((l) => ({ l, name: k.name })));
+      const rest = lockers.filter((l) => !known.some((k) => k.storageId === l.storageId));
+      el('lk-main').innerHTML = main.map((m) => card(m.l, m.name, true)).join('');
+      el('lk-rest').innerHTML = rest.map((l) => card(l, l.name ?? `Locker ${l.storageId}`, false)).join('');
+      el('lk-more').hidden = !rest.length;
+      el('lk-more').querySelector('summary')!.textContent = `${rest.length} autre${rest.length > 1 ? 's' : ''} locker${rest.length > 1 ? 's' : ''} sans emplacement attribué`;
+      if (!lockers.length) {
+        sub.textContent = 'Pas encore de données reçues de Bion.';
+        return;
+      }
+      const last = lockers.map((l) => l.syncedAt).sort().at(-1)!;
+      const fresh = main.filter((m) => Date.now() - Date.parse(m.l.syncedAt) <= STALE_MS);
+      const count = fresh.length ? `${fresh.filter((m) => m.l.online).length} en ligne sur ${main.length}` : 'état actuel inconnu';
+      sub.textContent = `${count} · relevé le ${when(last)}`;
+    } catch (err) {
+      sub.textContent = `Impossible de charger l'état des lockers (${err instanceof Error ? err.message : 'erreur inconnue'}).`;
+    }
+  }
+
+  load();
+  setInterval(load, 5 * 60_000);
+</script>

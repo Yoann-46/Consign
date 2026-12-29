@@ -67,10 +67,33 @@ Règles de lecture (vérifiées sur les 1 122 commandes BION au 2026-12-22) :
 
 Le nom d'un emplacement vient de `src/data/locations.ts` (`storageId` → `area`). Un `storage_id` inconnu s'affiche avec `storage_name`.
 
+## Données : table `locker_status` dans Neon
+
+Dernier état connu de chaque locker, comme dans BION > Monitoring. Une ligne par locker, remplacée à chaque passage : pas d'historique, pas d'alerte. Écrite par `consign-orders-sync` (VPS, toutes les 15 minutes), seulement lue par le site.
+
+```sql
+CREATE TABLE IF NOT EXISTS locker_status (
+  storage_id       TEXT PRIMARY KEY,     -- storageId
+  storage_name     TEXT,
+  online           BOOLEAN NOT NULL,     -- status = 'Online'
+  last_online_at   TIMESTAMPTZ,          -- dernier passage où il était en ligne (conservé quand il est hors ligne)
+  pos_ok           BOOLEAN,              -- posHealthy, NULL si hors ligne
+  scanner_ok       BOOLEAN,              -- scannerHealthy, NULL si hors ligne
+  kiosk_ok         BOOLEAN,              -- kioskHealthy, NULL si hors ligne
+  operational_mode TEXT,                 -- 'fully_functional' quand tout va bien
+  uptime_7d        NUMERIC(5,2),         -- uptimePercentage sur 7 jours
+  uptime_days      JSONB,                -- [{"at": début de la tranche de 24 h, "pct": 98}], NULL de BION = 0
+  synced_at        TIMESTAMPTZ NOT NULL
+);
+```
+
+Sources CORB : `GET /api/v2/monitoring/storages/live?period=1d&timezone=Europe/Paris` (état) et `GET /api/v2/monitoring/storages?period=7d&timezone=Europe/Paris` (7 jours). Au-delà de 45 minutes sans relevé, le Dashboard affiche « Inconnu ».
+
 ## API (toutes sous `/api/admin/`, donc protégées)
 
 - `GET /api/admin/dashboard?days=30&location=<slug|vide>` → `{ syncedAt, kpis: {revenue, orders, avgBasket, prev: {...}}, daily: [{date, byStorage: {id: amount}}], byStorage: [{storageId, revenue, orders}], orders: [... 200 dernières de la période] }`. `Cache-Control: no-store`.
 - `GET /api/admin/orders.csv?days=…&location=…` → export CSV (séparateur `;`, UTF-8 avec BOM pour Excel).
+- `GET /api/admin/lockers-status` → `{ lockers: [...] }`, état de chaque locker (table `locker_status`).
 - `/api/admin/prospection` : l'actuel `/api/prospection`, déplacé.
 
 ## Règles techniques
