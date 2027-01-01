@@ -9,7 +9,8 @@ const t = useTranslations(lang);
 <section class="hero" aria-labelledby="hero-title">
   <div class="container-x hero-inner">
     <div class="hero-main">
-    <h1 id="hero-title" class="heading-display hero-title">
+    <h1 id="hero-title" class="hero-kicker">{t('hero.h1')}</h1>
+    <p class="heading-display hero-title">
       <span class="word">
         <span class="word-inner" data-hero-anim="word">{t('hero.title.a')}</span>
       </span>
@@ -29,7 +30,7 @@ const t = useTranslations(lang);
           <span class="pill-text">{t('hero.title.d')}</span>
         </span>
       </span>
-    </h1>
+    </p>
 
     <p class="hero-subtitle">{t('hero.subtitle')}</p>
 
@@ -119,6 +120,14 @@ const t = useTranslations(lang);
     stroke-linejoin: round;
   }
 
+  .hero-kicker {
+    margin: 0 0 0.75rem;
+    font-size: clamp(1.05rem, 2.4vw, 1.5rem);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    color: var(--color-ink);
+  }
   .hero-title {
     /* Lines are set by hand with <br>: no balancing */
     text-wrap: wrap;

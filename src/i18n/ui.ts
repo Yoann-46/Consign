@@ -15,7 +15,7 @@ export const ui = {
   en: {
     // Meta
     'meta.title': 'Consign | Luggage Storage in Paris',
-    'meta.description': "Luggage storage lockers across Paris, inside self-service laundromats near stations and sights. Open 7am–10pm. Medium locker from €6 for up to 4 hours, pay by card. No app, no booking, no queue.",
+    'meta.description': "Luggage storage lockers across Paris, inside self-service laundromats near stations and sights. Open 7am–10pm. Medium locker from €9 for up to 4 hours, pay by card. No app, no booking, no queue.",
 
     // Nav
     'nav.how': 'How it works',
@@ -52,16 +52,17 @@ export const ui = {
 
     // Hero
     'hero.eyebrow': "Paris · 7am–10pm",
+    'hero.h1': 'Self-service luggage lockers in Paris',
     'hero.title.a': 'We',
     'hero.title.b': 'store,',
     'hero.title.c': 'you',
     'hero.title.d': 'explore.',
-    'hero.subtitle': "Drop your luggage in a smart locker inside a Paris laundromat, near the stations and the sights. Walk in, pay by card, and go. No app, no booking, no queue.",
+    'hero.subtitle': "Leave your bags in a self-service locker, inside a laundromat near the stations and the sights. Pay by card on the spot: no booking, no app.",
     'hero.cta.primary': 'Find a locker',
     'hero.cta.secondary': 'How it works',
     'hero.stat.uptime': '7am–10pm',
     'hero.stat.uptime.label': 'Every day',
-    'hero.stat.from': "From €6",
+    'hero.stat.from': "From €9",
     'hero.stat.from.label': "Medium · 4 h",
     'hero.stat.location': 'By card',
     'hero.stat.location.label': 'Visa · MC · Amex',
@@ -82,7 +83,7 @@ export const ui = {
     'faq.q5': "What if I'm late picking up?",
     'faq.a5': "Your locker stays sealed until you come back. If a half-day goes past 4 hours, it becomes a day and the difference is charged to the same card. If a day goes past 24 hours, one extra day is charged for each new 24-hour period started. The locker can only be reached while the laundromat is open, 7am–10pm.",
     'faq.q6': 'Do I need to book?',
-    'faq.a6': "No. There’s no app and no online booking: walk in, choose a size and a duration at the machine, pay by card. It takes about 2 minutes.",
+    'faq.a6': "No. No booking and no app: come to the locker whenever it suits you during opening hours, choose a size and a duration at the machine and pay by card. It takes about 2 minutes.",
     'faq.q8': 'Something went wrong. Who do I call?',
     'faq.a8': "Call or WhatsApp us on +33 6 14 01 04 48, or email contact@consignlocker.com.",
     'faq.q7': 'What payment methods do you accept?',
@@ -121,11 +122,11 @@ export const ui = {
     'photos.locker': 'A Large locker, suitcase inside',
 
     // Contact page
-    'contact.meta.title': 'Contact — Consign',
+    'contact.meta.title': "Contact and help | Consign luggage lockers in Paris",
     'contact.meta.description':
       "Questions, lost items, partnership ideas: get in touch with Consign's team.",
     'contact.eyebrow': 'Contact',
-    'contact.title': 'Get in touch.',
+    'contact.title': 'Contact and help',
     'contact.subtitle':
       'Questions, lost items, partnership ideas: we read everything and reply within 24 hours.',
     'contact.method.email.label': 'Email',
@@ -150,11 +151,11 @@ export const ui = {
       'Submitting opens your mail client with everything pre-filled. Nothing leaves your device until you hit send.',
 
     // Pricing page
-    'pricing.meta.title': 'Pricing — Consign',
+    'pricing.meta.title': "Luggage storage prices in Paris | Consign",
     'pricing.meta.description': "Clear luggage storage prices in Paris. Medium and Large lockers, half-day (up to 4 hours) or day (24 hours), all taxes included.",
     'pricing.eyebrow': 'Pricing',
-    'pricing.title': 'Simple,',
-    'pricing.title.accent': 'transparent.',
+    'pricing.title': "Luggage locker",
+    'pricing.title.accent': "prices",
     'pricing.subtitle': 'Choose the locker size and duration that suits your day. No hidden fees, no surprises.',
     'pricing.locker.m': 'Medium locker',
     'pricing.locker.m.dims': '45 × 55 × 33 cm',
@@ -187,7 +188,7 @@ export const ui = {
   fr: {
     // Meta
     'meta.title': 'Consign | Consigne à bagages à Paris',
-    'meta.description': "Consignes à bagages dans Paris, dans des laveries en libre-service près des gares et des sites touristiques. Ouvert 7h–22h. Casier Moyen dès 6 € jusqu’à 4 h, paiement par carte. Sans appli, sans réservation, sans queue.",
+    'meta.description': "Consignes à bagages dans Paris, dans des laveries en libre-service près des gares et des sites touristiques. Ouvert 7h–22h. Casier Moyen dès 9 € jusqu’à 4 h, paiement par carte. Sans appli, sans réservation, sans queue.",
 
     // Nav
     'nav.how': 'Comment ça marche',
@@ -223,16 +224,17 @@ export const ui = {
 
     // Hero — slogan stays EN per brand decision
     'hero.eyebrow': "Paris · 7h–22h",
+    'hero.h1': 'Consignes à bagages automatiques à Paris',
     'hero.title.a': 'We',
     'hero.title.b': 'store,',
     'hero.title.c': 'you',
     'hero.title.d': 'explore.',
-    'hero.subtitle': "Déposez vos bagages dans un casier connecté, dans une laverie de Paris, près des gares et des sites touristiques. Venez, payez par carte, c’est fait. Sans appli, sans réservation, sans queue.",
+    'hero.subtitle': "Déposez vos valises dans un casier automatique, dans une laverie près des gares et des sites touristiques. Vous payez par carte sur place : sans réservation, sans appli.",
     'hero.cta.primary': 'Trouver un casier',
     'hero.cta.secondary': 'Comment ça marche',
     'hero.stat.uptime': '7h–22h',
     'hero.stat.uptime.label': 'Tous les jours',
-    'hero.stat.from': "Dès 6 €",
+    'hero.stat.from': "Dès 9 €",
     'hero.stat.from.label': "Moyen · 4 h",
     'hero.stat.location': 'Par carte',
     'hero.stat.location.label': 'Visa · MC · Amex',
@@ -253,7 +255,7 @@ export const ui = {
     'faq.q5': 'Que se passe-t-il si je suis en retard ?',
     'faq.a5': "Votre casier reste fermé jusqu’à votre retour. Si une demi-journée dépasse 4 heures, elle devient une journée et la différence est débitée sur la même carte. Si une journée dépasse 24 heures, une journée supplémentaire est facturée pour chaque nouvelle période de 24 heures entamée. Le casier n’est accessible que pendant l’ouverture de la laverie, 7h–22h.",
     'faq.q6': 'Faut-il réserver ?',
-    'faq.a6': "Non. Pas d’appli ni de réservation en ligne : venez, choisissez une taille et une durée à la machine, payez par carte. Comptez 2 minutes.",
+    'faq.a6': "Non. Sans réservation et sans application : venez quand vous voulez pendant les heures d’ouverture, choisissez la taille et la durée sur la machine et payez par carte. Comptez 2 minutes.",
     'faq.q8': 'Un problème ? Qui contacter ?',
     'faq.a8': "Appelez-nous ou écrivez-nous sur WhatsApp au +33 6 14 01 04 48, ou par e‑mail à contact@consignlocker.com.",
     'faq.q7': 'Quels moyens de paiement acceptez-vous ?',
@@ -292,11 +294,11 @@ export const ui = {
     'photos.locker': 'Un casier Grand, valise à l’intérieur',
 
     // Contact page
-    'contact.meta.title': 'Contact — Consign',
+    'contact.meta.title': "Contact et aide | Consign, consignes à bagages à Paris",
     'contact.meta.description':
       "Questions, objets oubliés, idées de partenariat : contactez l'équipe Consign.",
     'contact.eyebrow': 'Contact',
-    'contact.title': 'Contactez-nous.',
+    'contact.title': 'Contact et aide',
     'contact.subtitle':
       "Questions, objets oubliés, idées de partenariat : on lit tout et on répond sous 24h.",
     'contact.method.email.label': 'Email',
@@ -321,11 +323,11 @@ export const ui = {
       "Le bouton ouvre votre application mail avec tout pré-rempli. Rien ne quitte votre appareil tant que vous n'appuyez pas sur envoyer.",
 
     // Pricing page
-    'pricing.meta.title': 'Tarifs — Consign',
+    'pricing.meta.title': "Tarifs consigne à bagages à Paris | Consign",
     'pricing.meta.description': "Les tarifs de la consigne à bagages à Paris. Casiers Moyen et Grand, à la demi-journée (jusqu’à 4 h) ou à la journée (24 h), toutes taxes comprises.",
     'pricing.eyebrow': 'Tarifs',
-    'pricing.title': 'Simple,',
-    'pricing.title.accent': 'transparent.',
+    'pricing.title': "Tarifs de nos",
+    'pricing.title.accent': "consignes à bagages",
     'pricing.subtitle': 'Choisissez la taille et la durée qui conviennent à votre journée. Pas de frais cachés, pas de mauvaises surprises.',
     'pricing.locker.m': 'Casier Moyen',
     'pricing.locker.m.dims': '45 × 55 × 33 cm',

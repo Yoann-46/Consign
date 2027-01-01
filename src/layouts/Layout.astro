@@ -27,8 +27,10 @@ const t = useTranslations(lang);
 const finalTitle = title ?? t('meta.title');
 const finalDescription = description ?? t('meta.description');
 
-const canonical = new URL(Astro.url.pathname, Astro.site).toString();
-const bare = Astro.url.pathname.replace(/^\/fr(?=\/|$)/, '') || '/';
+// One address per page: no trailing slash (same form as the sitemap and the links).
+const canonical = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), Astro.site).toString();
+const ogImage = new URL('/og.png', Astro.site).toString();
+const bare = Astro.url.pathname.replace(/^\/fr(?=\/|$)/, '').replace(/(.)\/$/, '$1') || '/';
 const altEn = new URL(alternates?.en ?? bare, Astro.site).toString();
 const altFr = new URL(alternates?.fr ?? `/fr${bare === '/' ? '' : bare}`, Astro.site).toString();
 
@@ -76,7 +78,12 @@ const ld = jsonLd ?? [
     <meta property="og:description" content={finalDescription} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={lang === 'fr' ? 'fr_FR' : 'en_US'} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={lang === 'fr' ? 'Consign, consignes à bagages à Paris' : 'Consign, luggage lockers in Paris'} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
 
     <!-- Fonts: Open Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
