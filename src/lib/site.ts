@@ -6,7 +6,7 @@ export const ADDRESS_SHORT = '67 rue de Cléry';
 /** Prices in euros, all taxes included (T&C). Half-day = up to 4 h, day = 24 h. */
 export const PRICES = {
   m: { dims: '45 × 55 × 33', half: 9, day: 11 },
-  l: { dims: '45 × 55 × 85', half: 10, day: 14 },
+  l: { dims: '45 × 55 × 85', half: 10, day: 12 },
 } as const;
 
 /** Phone + WhatsApp (same number, as published on /contact). */

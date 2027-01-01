@@ -54,7 +54,7 @@ export const legal = {
         { h: '1. Champ d’application', p: ['Ces conditions s’appliquent à toute location de casier à bagages auprès de CONSIGN. En payant une location, le client accepte ces conditions ainsi que les conditions « Casiers à bagages » ci-dessous.'] },
         { h: '2. Prix', p: ['Les prix sont en euros, toutes taxes comprises. Le prix applicable est celui affiché au moment de la location.'], list: [
           'Casier Moyen (45 × 55 × 33 cm, 1 valise cabine) : 9 € la demi-journée (jusqu’à 4 heures), 11 € la journée (24 heures).',
-          'Casier Grand (45 × 55 × 85 cm, 1 valise soute ou jusqu’à 3 valises cabine) : 10 € la demi-journée (jusqu’à 4 heures), 14 € la journée (24 heures).',
+          'Casier Grand (45 × 55 × 85 cm, 1 valise soute ou jusqu’à 3 valises cabine) : 10 € la demi-journée (jusqu’à 4 heures), 12 € la journée (24 heures).',
           'CONSIGN peut modifier ses prix à tout moment. Une modification ne s’applique jamais à une location déjà payée.',
         ] },
         { h: '3. Paiement', p: ['Le paiement se fait uniquement par carte bancaire, à la machine, au moment de la location. En payant, le client autorise CONSIGN à débiter la même carte pour tout dépassement prévu à l’article 4.'] },
@@ -124,7 +124,7 @@ export const legal = {
         { h: '1. Scope', p: ['These terms apply to every luggage locker rental with CONSIGN. By paying for a rental, the customer accepts these terms and the Luggage Locker terms below.'] },
         { h: '2. Prices', p: ['Prices are in euros and include all applicable taxes. The price shown at the time of rental applies.'], list: [
           'Medium locker (45 × 55 × 33 cm, 1 carry-on suitcase): €9 half-day (up to 4 hours), €11 day (24 hours).',
-          'Large locker (45 × 55 × 85 cm, 1 checked suitcase or up to 3 carry-on suitcases): €10 half-day (up to 4 hours), €14 day (24 hours).',
+          'Large locker (45 × 55 × 85 cm, 1 checked suitcase or up to 3 carry-on suitcases): €10 half-day (up to 4 hours), €12 day (24 hours).',
           'CONSIGN may change its prices at any time. A change never affects a rental that has already been paid.',
         ] },
         { h: '3. Payment', p: ['Payment is by bank card only, at the machine, and is taken when the rental starts. By paying, the customer authorises CONSIGN to charge the same card for any extra time under section 4.'] },
