@@ -9,6 +9,7 @@ import Layout from '../layouts/Layout.astro';
 import LockerCard from './LockerCard.astro';
 import HowItWorks from './HowItWorks.astro';
 import Reviews from './Reviews.astro';
+import { GUIDES, STEPS } from '../data/guides';
 import { localizedPath } from '../i18n/ui';
 import { PRICES, PHONE_DISPLAY, EMAIL } from '../lib/site';
 import { LOCATIONS, SITE, locationPath, directionsUrl, fullAddress, type Location } from '../data/locations';
@@ -21,6 +22,13 @@ const fr = lang === 'fr';
 const L = fr ? 'fr' : 'en';
 const soon = loc.status === 'soon';
 const area = loc.area[L];
+const guide = GUIDES[loc.slug];
+const eur = (n: number) => (fr ? `${n} €` : `€${n}`);
+const photos = guide?.photos;
+const sizes = [
+  { name: fr ? 'Moyen' : 'Medium', fits: fr ? '1 valise cabine' : '1 carry-on', ...PRICES.m },
+  { name: fr ? 'Grand' : 'Large', fits: fr ? '1 valise soute, ou jusqu’à 3 valises cabine' : '1 checked suitcase, or up to 3 carry-ons', ...PRICES.l },
+];
 
 const h1Lead = fr ? 'Consigne à bagages' : 'Luggage storage';
 const title = fr
@@ -40,7 +48,7 @@ const crumbs = [
   { name: area, url: pageUrl },
 ];
 
-const faq = loc.faq.map((f) => ({ q: f.q[L], a: f.a[L] }));
+const faq = (guide?.faq ?? loc.faq).map((f) => ({ q: f.q[L], a: f.a[L] }));
 
 const jsonLd: object[] = [
   {
@@ -123,27 +131,95 @@ const t = {
         <h1 class="heading-display lp-title">
           {h1Lead} <span class="pill-coral">{area}</span>
         </h1>
-        <p class="lp-intro">{loc.intro[L]}</p>
+        <p class="lp-intro">{guide ? guide.intro[L] : loc.intro[L]}</p>
 
-        <div class="lp-walk">
-          <h2 class="lp-h2">{t.walk}</h2>
-          <ul class="lp-walk-list">
-            <li><span>{fr ? `Métro ${loc.metro.name} (ligne ${loc.metro.lines})` : `${loc.metro.name} metro (line ${loc.metro.lines})`}</span><b>{loc.metro.minutes} {t.min}</b></li>
-            {loc.landmarks.map((m) => (
-              <li><span>{m.name[L]}</span><b>{m.minutes} {t.min}</b></li>
-            ))}
-          </ul>
-          <p class="lp-note">{fr ? 'Temps de marche estimés.' : 'Estimated walking times.'}</p>
-        </div>
+        {photos?.front && (
+          <img class="lp-photo" src={photos.front} alt={fr ? `La laverie du ${loc.street}` : `The laundromat at ${loc.street}`} />
+        )}
+
+        {guide?.notice && (
+          <aside class="lp-notice" data-until={guide.notice.until}>
+            <h2 class="lp-h2">{guide.notice.title[L]}</h2>
+            <p>{guide.notice.text[L]}</p>
+          </aside>
+        )}
       </div>
 
       <div class="lp-card">
         <LockerCard location={loc} />
       </div>
+
+      <div class="lp-details">
+        {guide ? (
+          <>
+            <h2 class="lp-h2">{fr ? 'Pour venir' : 'Getting here'}</h2>
+            <ul class="lp-list">
+              {guide.access.map((a) => (
+                <li><strong>{a.from[L]}</strong>{a.detail[L].startsWith(':') || a.detail[L].startsWith(' :') ? '' : ' '}{a.detail[L]}</li>
+              ))}
+            </ul>
+
+            <h2 class="lp-h2">{fr ? 'Une fois dans la laverie' : 'Inside the laundromat'}</h2>
+            <ol class="lp-steps">
+              {STEPS[L].map((step) => <li>{step}</li>)}
+            </ol>
+            {photos?.machine && (
+              <img class="lp-photo" src={photos.machine} alt={fr ? 'La machine et les casiers' : 'The machine and the lockers'} loading="lazy" />
+            )}
+
+            {guide.nearby && (
+              <>
+                <h2 class="lp-h2">{fr ? 'Dans le coin' : 'Nearby'}</h2>
+                <ul class="lp-list">{guide.nearby.map((n) => <li>{n[L]}</li>)}</ul>
+              </>
+            )}
+
+            <h2 class="lp-h2">{fr ? 'Quelle taille prendre ?' : 'Which size?'}</h2>
+            <table class="lp-sizes">
+              <thead>
+                <tr>
+                  <th>{fr ? 'Casier' : 'Locker'}</th>
+                  <th>{fr ? 'Jusqu’à 4 h' : 'Up to 4 hours'}</th>
+                  <th>{fr ? '24 h' : '24 hours'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sizes.map((z) => (
+                  <tr>
+                    <th scope="row">{z.name} <span>({z.dims} cm)<br />{z.fits}</span></th>
+                    <td>{eur(z.half)}</td>
+                    <td>{eur(z.day)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {photos?.locker && (
+              <img class="lp-photo" src={photos.locker} alt={fr ? 'Un casier ouvert avec une valise' : 'An open locker with a suitcase inside'} loading="lazy" />
+            )}
+          </>
+        ) : (
+          <div class="lp-walk">
+            <h2 class="lp-h2">{t.walk}</h2>
+            <ul class="lp-walk-list">
+              <li><span>{fr ? `Métro ${loc.metro.name} (ligne ${loc.metro.lines})` : `${loc.metro.name} metro (line ${loc.metro.lines})`}</span><b>{loc.metro.minutes} {t.min}</b></li>
+              {loc.landmarks.map((m) => (
+                <li><span>{m.name[L]}</span><b>{m.minutes} {t.min}</b></li>
+              ))}
+            </ul>
+            <p class="lp-note">{fr ? 'Temps de marche estimés.' : 'Estimated walking times.'}</p>
+          </div>
+        )}
+      </div>
     </div>
   </section>
 
-  <HowItWorks />
+  <script>
+    document.querySelectorAll<HTMLElement>('[data-until]').forEach((el) => {
+      if (new Date() > new Date(`${el.dataset.until}T23:59:59`)) el.hidden = true;
+    });
+  </script>
+
+  {!guide && <HowItWorks />}
 
   {!soon && loc.google && <Reviews />}
 
@@ -187,8 +263,9 @@ const t = {
   .lp-grid { display: grid; gap: 2rem; align-items: start; }
   @media (min-width: 960px) {
     .lp { padding-block: 3rem 5rem; }
-    .lp-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 3.5rem; }
-    .lp-card { position: sticky; top: 6rem; }
+    .lp-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 3.5rem; }
+    .lp-main, .lp-details { grid-column: 1; }
+    .lp-card { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 6rem; }
   }
   .lp-crumbs { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.88rem; color: var(--color-ink-faint); margin-bottom: 1.25rem; }
   .lp-crumbs a { color: var(--color-ink-soft); text-underline-offset: 3px; }
@@ -200,6 +277,22 @@ const t = {
   .lp-title { font-size: clamp(2.4rem, 7vw, 4.25rem); line-height: 1.12; margin: 0 0 1.1rem; }
   .lp-title .pill-coral { white-space: nowrap; line-height: 1.05; margin-top: 0.08em; }
   .lp-intro { font-size: 1.15rem; color: var(--color-ink-soft); max-width: 52ch; margin: 0 0 2rem; }
+  .lp-details .lp-h2 { margin-top: 2rem; }
+  .lp-details .lp-h2:first-child { margin-top: 0; }
+  .lp-list, .lp-steps { margin: 0; padding-left: 1.2rem; max-width: 56ch; color: var(--color-ink-soft); }
+  .lp-list { list-style: disc; }
+  .lp-steps { list-style: decimal; }
+  .lp-list li, .lp-steps li { margin-bottom: 0.45rem; }
+  .lp-list strong { color: var(--color-ink); }
+  .lp-notice { background: var(--color-yellow); border-radius: 16px; padding: 1.1rem 1.25rem; }
+  .lp-notice[hidden] { display: none; }
+  .lp-notice p { margin: 0; }
+  .lp-photo { display: block; width: 100%; height: auto; border-radius: 16px; margin: 1.25rem 0 0; }
+  .lp-main .lp-photo { margin: 0 0 1.5rem; }
+  .lp-sizes { width: 100%; border-collapse: collapse; }
+  .lp-sizes th, .lp-sizes td { text-align: left; vertical-align: top; padding: 0.6rem 0.5rem 0.6rem 0; border-bottom: 1px solid var(--color-rule); }
+  .lp-sizes td { font-weight: 800; white-space: nowrap; }
+  .lp-sizes th span { display: block; font-weight: 400; font-size: 0.88rem; color: var(--color-ink-soft); }
   .lp-h2 { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.015em; margin: 0 0 0.75rem; }
   .lp-h2-big { font-size: clamp(1.7rem, 3.5vw, 2.4rem); margin-bottom: 1.25rem; }
   .lp-walk-list { list-style: none; margin: 0; padding: 0; max-width: 460px; }

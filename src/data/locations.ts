@@ -113,8 +113,8 @@ export const LOCATIONS: Location[] = [
     hours: { label: HOURS_7_22, schema: 'Mo-Su 07:00-22:00' },
     ordersStorageId: '646',
     landmarks: [
-      { name: { en: 'Gare de l’Est', fr: 'Gare de l’Est' }, minutes: 6 },
-      { name: { en: 'Gare du Nord', fr: 'Gare du Nord' }, minutes: 9 },
+      { name: { en: 'Gare de l’Est', fr: 'Gare de l’Est' }, minutes: 5 },
+      { name: { en: 'Gare du Nord', fr: 'Gare du Nord' }, minutes: 8 },
       { name: { en: 'Canal Saint-Martin', fr: 'Canal Saint-Martin' }, minutes: 13 },
     ],
     intro: {
@@ -306,14 +306,14 @@ export const LOCATIONS: Location[] = [
     arrondissement: { en: '5th', fr: '5e' },
     lat: 48.8410204,
     lng: 2.3446558,
-    metro: { name: 'Censier-Daubenton', lines: '7', minutes: 7 },
+    metro: { name: 'Censier-Daubenton', lines: '7', minutes: 9 },
     hours: { label: HOURS_7_22, schema: 'Mo-Su 07:00-22:00' },
     ordersStorageId: '645',
     landmarks: [
       { name: { en: 'Val-de-Grâce', fr: 'Val-de-Grâce' }, minutes: 5 },
       { name: { en: 'Rue Mouffetard', fr: 'Rue Mouffetard' }, minutes: 6 },
-      { name: { en: 'Panthéon', fr: 'Panthéon' }, minutes: 9 },
-      { name: { en: 'Jardin du Luxembourg', fr: 'Jardin du Luxembourg' }, minutes: 10 },
+      { name: { en: 'Panthéon', fr: 'Panthéon' }, minutes: 10 },
+      { name: { en: 'Jardin du Luxembourg', fr: 'Jardin du Luxembourg' }, minutes: 11 },
     ],
     intro: {
       en: 'A locker in the Latin Quarter, between the Val-de-Grâce and Rue Mouffetard. Leave your bags and head to the Panthéon or the Jardin du Luxembourg hands free.',
