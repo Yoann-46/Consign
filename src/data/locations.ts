@@ -204,8 +204,8 @@ export const LOCATIONS: Location[] = [
       {
         q: { en: 'Can I bring luggage into the Eiffel Tower?', fr: 'Peut-on entrer dans la tour Eiffel avec une valise ?' },
         a: {
-          en: 'No, large suitcases are not allowed inside the Eiffel Tower. Leave them in the locker, about 10 minutes away on foot.',
-          fr: 'Non, les grosses valises ne sont pas acceptées dans la tour Eiffel. Laissez-les dans le casier, à environ 10 minutes à pied.',
+          en: 'No, suitcases of any size are not allowed inside the Eiffel Tower. Leave yours in the locker, about 10 minutes away on foot.',
+          fr: 'Non, aucune valise n’est autorisée dans la tour Eiffel, quelle que soit sa taille. Laissez la vôtre dans le casier, à environ 10 minutes à pied.',
         },
       },
       {
