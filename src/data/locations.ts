@@ -79,8 +79,8 @@ export const LOCATIONS: Location[] = [
       { name: { en: 'Louvre', fr: 'Le Louvre' }, minutes: 21 },
     ],
     intro: {
-      en: 'Our first locker, in the heart of the Sentier between Rue Montorgueil and the Grands Boulevards. Leave your bags and walk to the Louvre, the Marais or the Opéra.',
-      fr: 'Notre premier casier, au cœur du Sentier, entre la rue Montorgueil et les Grands Boulevards. Laissez vos bagages et partez à pied vers le Louvre, le Marais ou l’Opéra.',
+      en: 'A locker in the heart of the Sentier between Rue Montorgueil and the Grands Boulevards. Leave your bags and walk to the Louvre, the Marais or the Opéra.',
+      fr: 'Un casier au cœur du Sentier, entre la rue Montorgueil et les Grands Boulevards. Laissez vos bagages et partez à pied vers le Louvre, le Marais ou l’Opéra.',
     },
     faq: [
       {
