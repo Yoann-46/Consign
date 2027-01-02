@@ -1,11 +1,7 @@
 // Vercel Serverless Function — GET /api/reviews
-// Google rating, review count and up to 6 recent 4-5 star reviews (Places API New).
-// The CDN caches the answer for a day so Google is called ~once a day.
-// The API key stays server-side (GOOGLE_PLACES_API_KEY, Vercel env).
-
-interface VercelRequest {
-  method?: string;
-}
+// PAUSE (2027-01-02): no call to Google while the Google Cloud bill is being
+// investigated. Serves the copy taken from the live site that day.
+// To resume: revert the commit that added this pause.
 
 interface VercelResponse {
   status(code: number): VercelResponse;
@@ -13,120 +9,78 @@ interface VercelResponse {
   json(body: unknown): void;
 }
 
-interface GReview {
-  rating?: number;
-  relativePublishTimeDescription?: string;
-  publishTime?: string;
-  text?: { text?: string; languageCode?: string };
-  originalText?: { text?: string; languageCode?: string };
-  authorAttribution?: { displayName?: string; uri?: string; photoUri?: string };
-  googleMapsUri?: string;
-}
-
-interface GPlace {
-  id?: string;
-  displayName?: { text?: string };
-  rating?: number;
-  userRatingCount?: number;
-  googleMapsUri?: string;
-  reviews?: GReview[];
-}
-
-const BASE = 'https://places.googleapis.com/v1';
-const QUERY = 'Consign luggage storage, 67 rue de Cléry, 75002 Paris';
-let placeId: string | null = process.env.GOOGLE_PLACE_ID ?? null;
-
-async function gfetch(url: string, key: string, fieldMask: string, body?: unknown) {
-  const res = await fetch(url, {
-    method: body ? 'POST' : 'GET',
-    headers: {
-      'X-Goog-Api-Key': key,
-      'X-Goog-FieldMask': fieldMask,
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
+const SNAPSHOT = {
+  "placeId": "ChIJKVI9zsVv5kcRFh2rMzCSP3s",
+  "name": "Consign - luggage storage",
+  "rating": 4.9,
+  "count": 66,
+  "mapsUri": "https://maps.google.com/?cid=8880977725920845078&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAIYBCAA",
+  "reviews": [
+    {
+      "rating": 5,
+      "text": "Parfait pour laisser son sac le temps d’une journée pour se promener tranquillement ! je recommande 👍🏻",
+      "lang": "fr",
+      "author": "Pierre Correa",
+      "authorUri": "https://www.google.com/maps/contrib/117021152071280147669/reviews",
+      "authorPhoto": "https://lh3.googleusercontent.com/a/ACg8ocINS3dP4RpmFXpB_YPo7_KXlf_V3WFfAQJPli28DqPMJ890Hg=s128-c0x00000000-cc-rp-mo",
+      "publishTime": "2026-12-15T14:36:01.424084214Z",
+      "uri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sCi9DQUlRQUNvZENodHljRjlvT2tSb2EySjViMUZDUzBOelMwWmFZa2xETmpOd2JVRRAB!2m1!1s0x47e66fc5ce3d5229:0x7b3f923033ab1d16"
     },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = (await res.json().catch(() => ({}))) as any;
-  if (!res.ok) {
-    const msg = data?.error?.message ?? `HTTP ${res.status}`;
-    throw Object.assign(new Error(msg), { status: res.status, reason: data?.error?.status });
-  }
-  return data;
-}
+    {
+      "rating": 5,
+      "text": "Je recommande , j’ai pu y ranger mon sac à dos pour la journée , ce fut une superbe expérience",
+      "lang": "fr",
+      "author": "Gautier Latron",
+      "authorUri": "https://www.google.com/maps/contrib/106246443969474458260/reviews",
+      "authorPhoto": "https://lh3.googleusercontent.com/a-/ALV-UjVwg01YJM7TgIuQO3-PJm_JhiTA2qJPnb2nllgIyojVo2n3rLd0=s128-c0x00000000-cc-rp-mo-ba2",
+      "publishTime": "2026-12-10T12:39:37.053761553Z",
+      "uri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sCi9DQUlRQUNvZENodHljRjlvT2xSQlFtOU5NWEF0ZVU5MlJUZG9TRGhDWVZsU2JuYxAB!2m1!1s0x47e66fc5ce3d5229:0x7b3f923033ab1d16"
+    },
+    {
+      "rating": 5,
+      "text": "One of the best luggage storage solutions I’ve used, allowing me to leave my bags somewhere safe and enjoy the city before my flight.\n\nThe location is excellent—easy to find and easy to get to. Most importantly for me, it gives you a real sense of trust and security when leaving your luggage there, unlike other locations where I’ve found myself wondering three times whether I should leave valuables inside.\n\nI was also extremely happy that the lockers are not simply out in the open, but are located in a separate room, which gives you an even greater sense of security and peace of mind. The fact that the area is also monitored by security cameras makes you feel that your belongings are genuinely well protected.\n\nThe whole process is extremely simple and fast: no account, no unnecessary steps—just an email address and payment directly at the POS terminal. Then you receive a QR code that you can use to reopen your locker as many times as you need.\n\nAnd something that is very, very important to me: it is extremely easy to understand exactly how much the service you choose will cost.\n\nThank you for the service and for keeping my luggage safe!",
+      "lang": "en",
+      "author": "Vlad Ion",
+      "authorUri": "https://www.google.com/maps/contrib/115020688161647921343/reviews",
+      "authorPhoto": "https://lh3.googleusercontent.com/a-/ALV-UjVbX5PmYjQE3FBywhneUPUN1W1bgRJqGOO3boIhb5CQO8oG4h2Z=s128-c0x00000000-cc-rp-mo",
+      "publishTime": "2026-09-23T14:46:33.255703734Z",
+      "uri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sCi9DQUlRQUNvZENodHljRjlvT25aUVkxSjNSRWxmYjBSc01ubzFabDh5WkdFM2NWRRAB!2m1!1s0x47e66fc5ce3d5229:0x7b3f923033ab1d16"
+    },
+    {
+      "rating": 5,
+      "text": "Easy access, large storage and clean.",
+      "lang": "en",
+      "author": "Charlotte Bobet",
+      "authorUri": "https://www.google.com/maps/contrib/111295599493390662417/reviews",
+      "authorPhoto": "https://lh3.googleusercontent.com/a-/ALV-UjVfNqigOB4WOFnv7dAMUhUwdBIeeo1cdM5enae1trpV76ejSUTQCw=s128-c0x00000000-cc-rp-mo",
+      "publishTime": "2026-09-23T11:26:44.417284309Z",
+      "uri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sCi9DQUlRQUNvZENodHljRjlvT25WWmMxZzJWVU52UjFOamNsRTJSM2RIYzBGNVgxRRAB!2m1!1s0x47e66fc5ce3d5229:0x7b3f923033ab1d16"
+    },
+    {
+      "rating": 5,
+      "text": "Ce local nous a sauvé la vie, très simple d’accès et d’utilisation, idéal pour continuer de profiter de la ville avant un train ou avion!! Je recommande vivement",
+      "lang": "fr",
+      "author": "Hubert Frizac",
+      "authorUri": "https://www.google.com/maps/contrib/112345763885084591205/reviews",
+      "authorPhoto": "https://lh3.googleusercontent.com/a-/ALV-UjWALHhSjOTLW_7T8k1Cr749PA0K_olo5h2XK6ltO48lXF3O7RlUgg=s128-c0x00000000-cc-rp-mo",
+      "publishTime": "2026-09-23T09:23:25.558826474Z",
+      "uri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sCi9DQUlRQUNvZENodHljRjlvT2tod2FuTk1WbTFMYkdOeU9IVm1aREppTldwcVJFRRAB!2m1!1s0x47e66fc5ce3d5229:0x7b3f923033ab1d16"
+    },
+    {
+      "rating": 5,
+      "text": "Einfache Bedienung, super Location.",
+      "lang": "de",
+      "author": "M Korradi",
+      "authorUri": "https://www.google.com/maps/contrib/118234654509781796473/reviews",
+      "authorPhoto": "https://lh3.googleusercontent.com/a/ACg8ocKR98ltTAYP8Bivfxkib8domC3Ig1F7-lIBNtgNgF9NhQGCjQ=s128-c0x00000000-cc-rp-mo-ba2",
+      "publishTime": "2026-09-23T09:23:07.129246368Z",
+      "uri": "https://www.google.com/maps/reviews/data=!4m6!14m5!1m4!2m3!1sCi9DQUlRQUNvZENodHljRjlvT21sTldHNXhPVXhNTWpOVmJUaFlXakpYTTJ0U1VIYxAB!2m1!1s0x47e66fc5ce3d5229:0x7b3f923033ab1d16"
+    }
+  ],
+  "updatedAt": "2027-01-02T18:00:37.826Z"
+};
 
-async function findPlaceId(key: string): Promise<string> {
-  const data = await gfetch(`${BASE}/places:searchText`, key, 'places.id,places.displayName', {
-    textQuery: QUERY,
-    languageCode: 'fr',
-  });
-  const places = (data.places ?? []) as GPlace[];
-  const hit = places.find((p) => /consign/i.test(p.displayName?.text ?? '')) ?? places[0];
-  if (!hit?.id) throw Object.assign(new Error('Place not found'), { status: 404 });
-  return hit.id;
-}
-
-export default async function handler(_req: VercelRequest, res: VercelResponse) {
-  const key = process.env.GOOGLE_PLACES_API_KEY;
-  if (!key) {
-    res.setHeader('Cache-Control', 'no-store');
-    res.status(503).json({ error: 'GOOGLE_PLACES_API_KEY is not set' });
-    return;
-  }
-
-  try {
-    if (!placeId) placeId = await findPlaceId(key);
-    // Google only returns its 5 "most relevant" reviews and offers no
-    // newest-first sort. Asking in several languages yields different
-    // sets; merge them, keep 4-5 stars, newest first.
-    const langs = ['fr', 'en', 'es', 'de', 'it', 'pt', 'nl', 'ja', 'zh', 'ko'];
-    const results = await Promise.allSettled(
-      langs.map((l) =>
-        gfetch(
-          `${BASE}/places/${placeId}?languageCode=${l}`,
-          key,
-          'id,displayName,rating,userRatingCount,googleMapsUri,reviews',
-        ),
-      ),
-    );
-    const ok = results.filter((r): r is PromiseFulfilledResult<GPlace> => r.status === 'fulfilled').map((r) => r.value);
-    if (!ok.length) throw (results[0] as PromiseRejectedResult).reason;
-    const p = ok[0];
-
-    const seen = new Set<string>();
-    const reviews = ok
-      .flatMap((x) => x.reviews ?? [])
-      .map((r) => ({
-        rating: r.rating ?? null,
-        text: r.originalText?.text ?? r.text?.text ?? '',
-        lang: r.originalText?.languageCode ?? r.text?.languageCode ?? null,
-        author: r.authorAttribution?.displayName ?? '',
-        authorUri: r.authorAttribution?.uri ?? null,
-        authorPhoto: r.authorAttribution?.photoUri ?? null,
-        publishTime: r.publishTime ?? null,
-        uri: r.googleMapsUri ?? null,
-      }))
-      .filter((r) => {
-        const id = `${r.author}|${r.publishTime}`;
-        if (seen.has(id)) return false;
-        seen.add(id);
-        return r.text.trim().length > 0 && (r.rating ?? 0) >= 4;
-      })
-      .sort((a, b) => (b.publishTime ?? '').localeCompare(a.publishTime ?? ''))
-      .slice(0, 6);
-
-    res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
-    res.status(200).json({
-      placeId: p.id,
-      name: p.displayName?.text ?? null,
-      rating: p.rating ?? null,
-      count: p.userRatingCount ?? null,
-      mapsUri: p.googleMapsUri ?? null,
-      reviews,
-      updatedAt: new Date().toISOString(),
-    });
-  } catch (err: any) {
-    console.error('reviews API error', err?.status, err?.reason, err?.message);
-    res.setHeader('Cache-Control', 'no-store');
-    res.status(502).json({ error: err?.message ?? 'Google request failed', reason: err?.reason ?? null });
-  }
+export default function handler(_req: unknown, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'public, s-maxage=3600');
+  res.status(200).json(SNAPSHOT);
 }
