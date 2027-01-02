@@ -31,7 +31,7 @@ const sizes = [
 ];
 
 const h1Lead = fr ? 'Consigne à bagages' : 'Luggage storage';
-const title = fr
+const title = guide ? guide.title[L] : fr
   ? `Consigne à bagages ${area} · ${loc.street}, Paris ${loc.arrondissement.fr}${soon ? ' (bientôt)' : ''} | Consign`
   : `Luggage storage ${area} · ${loc.street}, Paris ${loc.arrondissement.en}${soon ? ' (coming soon)' : ''} | Consign`;
 const description = fr

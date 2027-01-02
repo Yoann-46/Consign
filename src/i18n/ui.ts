@@ -52,7 +52,7 @@ export const ui = {
 
     // Hero
     'hero.eyebrow': "Paris · 7am–10pm",
-    'hero.h1': 'Self-service luggage lockers in Paris',
+    'hero.h1': 'Self-service luggage storage lockers in Paris',
     'hero.title.a': 'We',
     'hero.title.b': 'store,',
     'hero.title.c': 'you',
